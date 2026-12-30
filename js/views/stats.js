@@ -10,6 +10,7 @@ function formatRecordLabel(key) {
   if (key.startsWith('nosigns_')) return `No Signs ${key.slice(8)}×${key.slice(8)}`;
   if (key.startsWith('triple_')) return `Triple Span ${key.slice(7)}×${key.slice(7)}`;
   if (key.startsWith('mystery_')) return `Mystery ${key.slice(8)}×${key.slice(8)}`;
+  if (key.startsWith('camp_')) return `Campaign (${key.slice(5)}w)`;
   return `${key}×${key} Grid`;
 }
 
@@ -21,6 +22,7 @@ export function renderStatsView(container) {
     { id: 'queens', label: '👑 Queens Records', stats: st.stats.queens },
     { id: 'tango', label: '☀️ Tango Records', stats: st.stats.tango },
     { id: 'bridges', label: '🌉 Bridges Records', stats: st.stats.bridges },
+    { id: 'arrows', label: '🏹 Arrows Records', stats: st.stats.arrows },
   ];
   const totalSolved = gameList.reduce((acc, g) => acc + (g.stats?.solved || 0), 0);
   const totalFlawless = gameList.reduce((acc, g) => acc + (g.stats?.flawless || 0), 0);

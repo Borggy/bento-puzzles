@@ -6,6 +6,7 @@ import { getDailyZipConfig } from '../games/zip/engine.js';
 import { getDailyQueensConfig } from '../games/queens/engine.js';
 import { getDailyTangoConfig } from '../games/tango/engine.js';
 import { getDailyBridgesConfig } from '../games/bridges/engine.js';
+import { getDailyArrowsConfig } from '../games/arrows/engine.js';
 import { formatTime, escapeHtml } from '../core/ui.js';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -31,6 +32,7 @@ export function renderDailyView(container, appActions) {
     const queensCfg = getDailyQueensConfig(selectedDate);
     const tangoCfg = getDailyTangoConfig(selectedDate);
     const bridgesCfg = getDailyBridgesConfig(selectedDate);
+    const arrowsCfg = getDailyArrowsConfig(selectedDate);
     const puzzleNum = getDailyPuzzleNumber(selectedDate);
 
     let dayCellsHtml = '';
@@ -63,16 +65,18 @@ export function renderDailyView(container, appActions) {
             ${summary.queens ? '<span class="day-dot queens"></span>' : ''}
             ${summary.tango ? '<span class="day-dot tango"></span>' : ''}
             ${summary.bridges ? '<span class="day-dot bridges"></span>' : ''}
+            ${summary.arrows ? '<span class="day-dot arrows"></span>' : ''}
           </span>
         </button>
       `;
     }
 
     const rows = [
-      { id: 'zip', emoji: '⚡', name: 'Daily Zip', cfg: zipCfg, done: selSummary.zip },
-      { id: 'queens', emoji: '👑', name: 'Daily Queens', cfg: queensCfg, done: selSummary.queens },
-      { id: 'tango', emoji: '☀️', name: 'Daily Tango', cfg: tangoCfg, done: selSummary.tango },
-      { id: 'bridges', emoji: '🌉', name: 'Daily Bridges', cfg: bridgesCfg, done: selSummary.bridges },
+      { id: 'zip', emoji: '⚡', name: 'Daily Zip', sizeText: `${zipCfg.size}×${zipCfg.size}`, cfg: zipCfg, done: selSummary.zip },
+      { id: 'queens', emoji: '👑', name: 'Daily Queens', sizeText: `${queensCfg.size}×${queensCfg.size}`, cfg: queensCfg, done: selSummary.queens },
+      { id: 'tango', emoji: '☀️', name: 'Daily Tango', sizeText: `${tangoCfg.size}×${tangoCfg.size}`, cfg: tangoCfg, done: selSummary.tango },
+      { id: 'bridges', emoji: '🌉', name: 'Daily Bridges', sizeText: `${bridgesCfg.size}×${bridgesCfg.size}`, cfg: bridgesCfg, done: selSummary.bridges },
+      { id: 'arrows', emoji: '🏹', name: 'Daily Arrows', sizeText: `${arrowsCfg.W}×${arrowsCfg.H}`, cfg: arrowsCfg, done: selSummary.arrows },
     ];
 
     container.innerHTML = `
@@ -113,7 +117,7 @@ export function renderDailyView(container, appActions) {
                 <div>
                   <div style="font-weight: 800; font-size: 15px;">${r.emoji} ${r.name}</div>
                   <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-                    ${r.cfg.size}×${r.cfg.size} ${escapeHtml(r.cfg.label)}
+                    ${r.sizeText} ${escapeHtml(r.cfg.label)}
                     ${r.done ? ` • Solved in ${formatTime(r.done.timeMs)}` : ''}
                   </div>
                 </div>

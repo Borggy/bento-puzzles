@@ -584,6 +584,10 @@ button:disabled {
   background: linear-gradient(135deg, #0EA5E9, #10B981);
 }
 
+.game-hub-art.arrows-art {
+  background: linear-gradient(135deg, #1E293B, #2563EB);
+}
+
 .game-hub-info {
   flex: 1;
   min-width: 0;
@@ -803,6 +807,10 @@ button:disabled {
 
 .day-dot.bridges {
   background: #0EA5E9;
+}
+
+.day-dot.arrows {
+  background: #3B82F6;
 }
 
 .calendar-day.selected .day-dot {

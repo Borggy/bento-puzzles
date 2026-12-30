@@ -9,8 +9,9 @@ export const ACHIEVEMENTS = [
   { id: 'first_queens', emoji: '👑', name: 'Royal Debut', desc: 'Complete your first Queens puzzle.' },
   { id: 'first_tango', emoji: '☀️', name: 'Solar Eclipse', desc: 'Complete your first Tango puzzle.' },
   { id: 'first_bridges', emoji: '🌉', name: 'Island Linker', desc: 'Complete your first Bridges puzzle.' },
+  { id: 'first_arrows', emoji: '🏹', name: 'First Escape', desc: 'Untangle your first Arrows labyrinth.' },
   { id: 'daily_double', emoji: '🌟', name: 'Daily Double', desc: 'Finish 2+ Daily puzzles on the same day.' },
-  { id: 'daily_sweep', emoji: '🍱', name: 'Full Bento', desc: 'Complete all 4 Daily puzzles in a single day.' },
+  { id: 'daily_sweep', emoji: '🍱', name: 'Full Bento', desc: 'Complete all 5 Daily puzzles in a single day.' },
   { id: 'streak_3', emoji: '🔥', name: 'Warming Up', desc: 'Reach a 3-day Daily puzzle streak.' },
   { id: 'streak_7', emoji: '💎', name: 'Weekly Ritual', desc: 'Reach a 7-day Daily puzzle streak.' },
   { id: 'flawless_5', emoji: '✨', name: 'Flawless Mind', desc: 'Solve 5 puzzles with zero hints.' },
@@ -23,7 +24,10 @@ export const ACHIEVEMENTS = [
   { id: 'tango_signs', emoji: '⚖️', name: 'Sign Reader', desc: 'Win a Signs Only Tango puzzle.' },
   { id: 'bridges_triple', emoji: '🏗️', name: 'Master Engineer', desc: 'Win a Triple Span Bridges puzzle.' },
   { id: 'bridges_mystery', emoji: '🧭', name: 'Navigator', desc: 'Win a Mystery Islands Bridges puzzle.' },
-  { id: 'blitz_pro', emoji: '🏆', name: 'Blitz Legend', desc: 'Score 500+ points in any Blitz Rush run.' },
+  { id: 'arrows_colossus', emoji: '🐉', name: 'Colossus Tamer', desc: 'Clear an Arrows labyrinth with 100+ arrows.' },
+  { id: 'arrows_untouchable', emoji: '🛡️', name: 'Untouchable', desc: 'Clear a 50+ arrow board with 0 bumps & 0 hints.' },
+  { id: 'arrows_architect', emoji: '🏛️', name: 'Labyrinth Architect', desc: 'Clear 3 different custom Arrows silhouettes.' },
+  { id: 'blitz_pro', emoji: '🏆', name: 'Blitz Legend', desc: 'Score 500+ points in any Blitz/Rush run.' },
   { id: 'solver_25', emoji: '🧠', name: 'Logic Artisan', desc: 'Solve 25 total puzzles across Bento.' },
 ];
 
@@ -51,19 +55,21 @@ function createEmptyGameStats() {
   };
 }
 
-const ALL_GAME_IDS = ['zip', 'queens', 'tango', 'bridges'];
+const ALL_GAME_IDS = ['zip', 'queens', 'tango', 'bridges', 'arrows'];
 
 function createDefaultState() {
   return {
     version: 1,
     settings: { ...DEFAULT_SETTINGS },
-    daily: {}, // { 'YYYY-MM-DD': { zip?, queens?, tango?, bridges? } }
+    daily: {}, // { 'YYYY-MM-DD': { zip?, queens?, tango?, bridges?, arrows? } }
     stats: {
       zip: createEmptyGameStats(),
       queens: createEmptyGameStats(),
       tango: createEmptyGameStats(),
       bridges: createEmptyGameStats(),
+      arrows: createEmptyGameStats(),
     },
+    arrowsCampaign: { currentLevel: 1, stars: {}, shapesCleared: [] },
     achievements: {},
     inProgress: {},
     lastActive: null,
@@ -149,6 +155,7 @@ export function getDaySummary(dateKey) {
     queens: entry.queens || null,
     tango: entry.tango || null,
     bridges: entry.bridges || null,
+    arrows: entry.arrows || null,
     doneCount,
     totalGames: ALL_GAME_IDS.length,
     bothDone: doneCount === ALL_GAME_IDS.length,
@@ -194,7 +201,7 @@ export function getDailyStreak() {
   return { current, best, dailyDoubles, fullSweeps };
 }
 
-export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = null }) {
+export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = null, extra = null }) {
   const st = loadState();
   if (!st.stats[gameId]) st.stats[gameId] = createEmptyGameStats();
   const gs = st.stats[gameId];
@@ -211,6 +218,7 @@ export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = n
     nosigns: 'nosigns_',
     triple: 'triple_',
     mystery: 'mystery_',
+    campaign: 'camp_',
   };
   const sizeKey = `${prefixByMode[mode] || ''}${size}`;
   if (!gs.bestBySize[sizeKey] || timeMs < gs.bestBySize[sizeKey]) {
@@ -238,7 +246,7 @@ export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = n
     st.lastActive = null;
   }
 
-  const unlocked = evaluateAchievements(st, { gameId, mode, size, timeMs, hints, dateKey });
+  const unlocked = evaluateAchievements(st, { gameId, mode, size, timeMs, hints, dateKey, extra });
   saveState();
   return unlocked;
 }
@@ -270,14 +278,16 @@ function evaluateAchievements(st, ctx = {}) {
   const queensS = st.stats.queens || createEmptyGameStats();
   const tangoS = st.stats.tango || createEmptyGameStats();
   const bridgesS = st.stats.bridges || createEmptyGameStats();
-  const totalSolved = zipS.solved + queensS.solved + tangoS.solved + bridgesS.solved;
-  const totalFlawless = zipS.flawless + queensS.flawless + tangoS.flawless + bridgesS.flawless;
+  const arrowsS = st.stats.arrows || createEmptyGameStats();
+  const totalSolved = zipS.solved + queensS.solved + tangoS.solved + bridgesS.solved + arrowsS.solved;
+  const totalFlawless = zipS.flawless + queensS.flawless + tangoS.flawless + bridgesS.flawless + arrowsS.flawless;
   const { current, best, dailyDoubles, fullSweeps } = getDailyStreak();
 
   if (zipS.solved >= 1) unlock('first_zip');
   if (queensS.solved >= 1) unlock('first_queens');
   if (tangoS.solved >= 1) unlock('first_tango');
   if (bridgesS.solved >= 1) unlock('first_bridges');
+  if (arrowsS.solved >= 1) unlock('first_arrows');
   if (dailyDoubles >= 1) unlock('daily_double');
   if (fullSweeps >= 1) unlock('daily_sweep');
   if (Math.max(current, best) >= 3) unlock('streak_3');
@@ -295,12 +305,21 @@ function evaluateAchievements(st, ctx = {}) {
   if (bridgesS.modesSolved?.triple >= 1) unlock('bridges_triple');
   if (bridgesS.modesSolved?.mystery >= 1) unlock('bridges_mystery');
 
+  if (ctx.gameId === 'arrows' && ctx.extra) {
+    if ((ctx.extra.totalArrows || 0) >= 100) unlock('arrows_colossus');
+    if ((ctx.extra.totalArrows || 0) >= 50 && ctx.extra.mistakes === 0 && (ctx.hints || 0) === 0) {
+      unlock('arrows_untouchable');
+    }
+    if ((ctx.extra.shapesCount || 0) >= 3) unlock('arrows_architect');
+  }
+
   const maxBlitz = Math.max(
     ctx.blitzScore || 0,
     zipS.blitzBestScore || 0,
     queensS.blitzBestScore || 0,
     tangoS.blitzBestScore || 0,
-    bridgesS.blitzBestScore || 0
+    bridgesS.blitzBestScore || 0,
+    arrowsS.blitzBestScore || 0
   );
   if (maxBlitz >= 500) {
     unlock('blitz_pro');

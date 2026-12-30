@@ -13,6 +13,7 @@ import { getDailyZipConfig } from '../games/zip/engine.js';
 import { getDailyQueensConfig } from '../games/queens/engine.js';
 import { getDailyTangoConfig } from '../games/tango/engine.js';
 import { getDailyBridgesConfig } from '../games/bridges/engine.js';
+import { getDailyArrowsConfig } from '../games/arrows/engine.js';
 import { ICONS, formatTime, showToast, escapeHtml } from '../core/ui.js';
 
 export function renderHubView(container, appActions) {
@@ -25,6 +26,7 @@ export function renderHubView(container, appActions) {
   const queensDailyCfg = getDailyQueensConfig(today);
   const tangoDailyCfg = getDailyTangoConfig(today);
   const bridgesDailyCfg = getDailyBridgesConfig(today);
+  const arrowsDailyCfg = getDailyArrowsConfig(today);
   const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
   const effectiveDark = document.documentElement.dataset.mode === 'dark';
 
@@ -105,6 +107,16 @@ export function renderHubView(container, appActions) {
           </div>
           <div class="daily-launch-icon">${daySummary.bridges ? '✓' : '→'}</div>
         </button>
+
+        <button class="daily-launch-btn ${daySummary.arrows ? 'done' : ''}" type="button" id="hub-daily-arrows" style="grid-column: span 2;">
+          <div>
+            <span class="daily-launch-name">🏹 Daily Arrows Labyrinth</span>
+            <span class="daily-launch-meta">
+              ${daySummary.arrows ? `✓ Solved in ${formatTime(daySummary.arrows.timeMs)}` : `${arrowsDailyCfg.W}×${arrowsDailyCfg.H} • ${arrowsDailyCfg.label}`}
+            </span>
+          </div>
+          <div class="daily-launch-icon">${daySummary.arrows ? '✓' : '→'}</div>
+        </button>
       </div>
     </section>
 
@@ -171,14 +183,6 @@ export function renderHubView(container, appActions) {
           `;
         })
         .join('')}
-
-      <div class="coming-soon-card">
-        <div>
-          <div class="coming-soon-title">🧩 Built to Grow</div>
-          <p class="coming-soon-desc">Modular arcade hub — ready for Mini Sudoku, Nonograms &amp; No-Guess Mines next.</p>
-        </div>
-        <span class="pill-badge">Soon</span>
-      </div>
     </div>
 
     <div class="section-label">
@@ -211,6 +215,10 @@ export function renderHubView(container, appActions) {
 
   container.querySelector('#hub-daily-bridges').addEventListener('click', () => {
     appActions.launchGame('bridges', { mode: 'daily', dateKey: today });
+  });
+
+  container.querySelector('#hub-daily-arrows').addEventListener('click', () => {
+    appActions.launchGame('arrows', { mode: 'daily', dateKey: today });
   });
 
   container.querySelector('#hub-offline-btn').addEventListener('click', () => {

@@ -20,6 +20,10 @@ Balance Suns ☀️ and Moons 🌙 equally in every row & column with never 3 in
 Connect every numbered island with horizontal/vertical bridges into a single crossing-free network matching each island's exact bridge count.
 - **Daily**, **Classic** (`7×7`–`10×10`), **Triple Span** (up to 3 parallel bridges!), **Mystery Isles** (hidden `?` islands), and **Blitz**.
 
+### 🏹 Arrows *(Vectra Labyrinth)*
+Untangle dense interlocking snake-arrows that slither off the board when their exit ray is clear.
+- **Daily**, **Campaign (200+ Levels across 8 Chapters + Endless 201+)**, **Rush (90s Arcade)**, **Zen (∞ Hearts)**, and **Custom Lab** (10 board silhouettes, sizes up to `26×32` Colossal, Ink/Spectrum/Length styles, Sightline Peek, and pinch-to-zoom).
+
 ## Hosting Free on GitHub Pages
 
 1. Push this folder to a new GitHub repository (e.g. `bento-puzzles`).

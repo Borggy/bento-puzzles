@@ -32,6 +32,13 @@ import {
   hasCrossingBridge,
   getBridgesHint,
 } from '../js/games/bridges/engine.js';
+import {
+  ARROW_SHAPES,
+  generateArrowsPuzzle,
+  verifySolvable,
+  findBlocker,
+  findBestFreeArrow,
+} from '../js/games/arrows/engine.js';
 import { makeChallengeCode, parseChallengeCode } from '../js/core/prng.js';
 
 function assertRegionContiguous(size, regions, regId, blockedSet) {
@@ -361,6 +368,64 @@ test('Bridges: hint engine suggests valid additions and catches excess bridges',
   }
 });
 
+test('Arrows: daily determinism across dates', () => {
+  const a1 = generateArrowsPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const a2 = generateArrowsPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const b = generateArrowsPuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.deepEqual(a1.arrows, a2.arrows);
+  assert.notDeepEqual(a1.arrows, b.arrows);
+});
+
+test('Arrows: 200+ campaign levels, all 10 shapes, and Colossal boards are 100% solvable', () => {
+  const levels = [1, 10, 20, 35, 50, 75, 100, 125, 150, 175, 200, 225];
+  for (const lvl of levels) {
+    const p = generateArrowsPuzzle({ mode: 'campaign', level: lvl });
+    assert.equal(p.solvable, true, `Campaign level ${lvl} must be solvable`);
+    assert.ok(p.arrows.length >= 12, `Level ${lvl} should have rich arrow count`);
+    const v = verifySolvable(p.W, p.H, p.arrows);
+    assert.equal(v.solvable, true, `Peel check failed on level ${lvl}`);
+  }
+
+  for (const sh of ARROW_SHAPES) {
+    const p = generateArrowsPuzzle({
+      mode: 'custom',
+      W: 16,
+      H: 20,
+      shape: sh.id,
+      coilStyle: 'labyrinth',
+      seedCode: `SH_${sh.id}`,
+    });
+    assert.equal(p.solvable, true, `Shape ${sh.id} must be solvable`);
+    assert.equal(verifySolvable(p.W, p.H, p.arrows).solvable, true);
+  }
+
+  // Colossal 26x32 stress board
+  const colossal = generateArrowsPuzzle({
+    mode: 'custom',
+    W: 26,
+    H: 32,
+    shape: 'full',
+    coilStyle: 'swarm',
+    seedCode: 'BIG99',
+  });
+  assert.equal(colossal.solvable, true);
+  assert.ok(colossal.arrows.length >= 100, 'Colossal board should contain 100+ arrows');
+  assert.equal(verifySolvable(colossal.W, colossal.H, colossal.arrows).solvable, true);
+});
+
+test('Arrows: smart hint selects an unblocked arrow cleanly', () => {
+  const p = generateArrowsPuzzle({ mode: 'campaign', level: 20 });
+  const occ = new Int32Array(p.W * p.H).fill(-1);
+  const live = p.arrows.map((a) => ({ ...a, state: 'idle' }));
+  for (const a of live) {
+    for (const ci of a.cells) occ[ci] = a.id;
+  }
+  const best = findBestFreeArrow(p.W, p.H, occ, live);
+  assert.ok(best !== null, 'Solvable board must have at least 1 free arrow');
+  assert.equal(findBlocker(p.W, p.H, occ, best), null, 'Hinted arrow must have zero blockers');
+});
+
 test('Challenge codes round-trip cleanly', () => {
   const c1 = makeChallengeCode('zip', 'fortress', 7, 'K8M2Q');
   assert.deepEqual(parseChallengeCode(c1), {
@@ -392,6 +457,14 @@ test('Challenge codes round-trip cleanly', () => {
     mode: 'triple',
     size: 8,
     seedCode: 'B9R4M',
+  });
+
+  const c5 = makeChallengeCode('arrows', 'zen', 18, 'A3R8K');
+  assert.deepEqual(parseChallengeCode(c5), {
+    gameId: 'arrows',
+    mode: 'zen',
+    size: 18,
+    seedCode: 'A3R8K',
   });
 });
 
