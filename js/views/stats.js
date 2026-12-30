@@ -6,16 +6,24 @@ import { formatTime, escapeHtml } from '../core/ui.js';
 function formatRecordLabel(key) {
   if (key.startsWith('chess_')) return `Chess ${key.slice(6)}×${key.slice(6)}`;
   if (key.startsWith('fort_')) return `Fortress ${key.slice(5)}×${key.slice(5)}`;
+  if (key.startsWith('signs_')) return `Signs Only ${key.slice(6)}×${key.slice(6)}`;
+  if (key.startsWith('nosigns_')) return `No Signs ${key.slice(8)}×${key.slice(8)}`;
+  if (key.startsWith('triple_')) return `Triple Span ${key.slice(7)}×${key.slice(7)}`;
+  if (key.startsWith('mystery_')) return `Mystery ${key.slice(8)}×${key.slice(8)}`;
   return `${key}×${key} Grid`;
 }
 
 export function renderStatsView(container) {
   const st = loadState();
   const streak = getDailyStreak();
-  const zip = st.stats.zip;
-  const queens = st.stats.queens;
-  const totalSolved = zip.solved + queens.solved;
-  const totalFlawless = zip.flawless + queens.flawless;
+  const gameList = [
+    { id: 'zip', label: '⚡ Zip Records', stats: st.stats.zip },
+    { id: 'queens', label: '👑 Queens Records', stats: st.stats.queens },
+    { id: 'tango', label: '☀️ Tango Records', stats: st.stats.tango },
+    { id: 'bridges', label: '🌉 Bridges Records', stats: st.stats.bridges },
+  ];
+  const totalSolved = gameList.reduce((acc, g) => acc + (g.stats?.solved || 0), 0);
+  const totalFlawless = gameList.reduce((acc, g) => acc + (g.stats?.flawless || 0), 0);
   const flawlessPct = totalSolved > 0 ? Math.round((totalFlawless / totalSolved) * 100) : 0;
   const unlockedCount = Object.keys(st.achievements || {}).length;
 
@@ -66,8 +74,8 @@ export function renderStatsView(container) {
         <div class="stat-label">Daily Streak (Best ${streak.best})</div>
       </div>
       <div class="stat-tile">
-        <div class="stat-value">🌟 ${streak.dailyDoubles}</div>
-        <div class="stat-label">Daily Doubles</div>
+        <div class="stat-value">🍱 ${streak.fullSweeps || 0}</div>
+        <div class="stat-label">Full Bento Days</div>
       </div>
       <div class="stat-tile">
         <div class="stat-value">${flawlessPct}%</div>
@@ -75,21 +83,19 @@ export function renderStatsView(container) {
       </div>
     </div>
 
-    <div class="section-label">
-      <span>⚡ Zip Records</span>
-      <span>${zip.solved} solved${zip.solved > 0 ? ` • Avg ${formatTime(zip.totalTimeMs / zip.solved)}` : ''}</span>
-    </div>
-    <div class="card">
-      ${renderRecords(zip)}
-    </div>
-
-    <div class="section-label">
-      <span>👑 Queens Records</span>
-      <span>${queens.solved} solved${queens.solved > 0 ? ` • Avg ${formatTime(queens.totalTimeMs / queens.solved)}` : ''}</span>
-    </div>
-    <div class="card">
-      ${renderRecords(queens)}
-    </div>
+    ${gameList
+      .map(
+        (g) => `
+          <div class="section-label">
+            <span>${g.label}</span>
+            <span>${g.stats.solved} solved${g.stats.solved > 0 ? ` • Avg ${formatTime(g.stats.totalTimeMs / g.stats.solved)}` : ''}</span>
+          </div>
+          <div class="card">
+            ${renderRecords(g.stats)}
+          </div>
+        `
+      )
+      .join('')}
 
     <div class="section-label">
       <span>Achievements</span>

@@ -11,6 +11,8 @@ import {
 } from '../core/storage.js';
 import { getDailyZipConfig } from '../games/zip/engine.js';
 import { getDailyQueensConfig } from '../games/queens/engine.js';
+import { getDailyTangoConfig } from '../games/tango/engine.js';
+import { getDailyBridgesConfig } from '../games/bridges/engine.js';
 import { ICONS, formatTime, showToast, escapeHtml } from '../core/ui.js';
 
 export function renderHubView(container, appActions) {
@@ -21,6 +23,8 @@ export function renderHubView(container, appActions) {
   const games = getAllGames();
   const zipDailyCfg = getDailyZipConfig(today);
   const queensDailyCfg = getDailyQueensConfig(today);
+  const tangoDailyCfg = getDailyTangoConfig(today);
+  const bridgesDailyCfg = getDailyBridgesConfig(today);
   const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
   const effectiveDark = document.documentElement.dataset.mode === 'dark';
 
@@ -52,7 +56,7 @@ export function renderHubView(container, appActions) {
     <section class="daily-hero">
       <div class="daily-hero-top">
         <div>
-          <div class="daily-kicker">${daySummary.bothDone ? '🌟 Daily Double Complete' : "Today's Daily Puzzles"}</div>
+          <div class="daily-kicker">${daySummary.bothDone ? '🍱 Full Bento Complete!' : `Today's Dailies • ${daySummary.doneCount} / ${daySummary.totalGames}`}</div>
           <h2 class="daily-date-title">${escapeHtml(formatDatePretty(today))}</h2>
           <p class="daily-sub">Same seeded boards for all friends — works offline!</p>
         </div>
@@ -64,7 +68,7 @@ export function renderHubView(container, appActions) {
       <div class="daily-quick-row">
         <button class="daily-launch-btn ${daySummary.zip ? 'done' : ''}" type="button" id="hub-daily-zip">
           <div>
-            <span class="daily-launch-name">⚡ Daily Zip</span>
+            <span class="daily-launch-name">⚡ Zip</span>
             <span class="daily-launch-meta">
               ${daySummary.zip ? `✓ ${formatTime(daySummary.zip.timeMs)}` : `${zipDailyCfg.size}×${zipDailyCfg.size} • ${zipDailyCfg.label}`}
             </span>
@@ -74,12 +78,32 @@ export function renderHubView(container, appActions) {
 
         <button class="daily-launch-btn ${daySummary.queens ? 'done' : ''}" type="button" id="hub-daily-queens">
           <div>
-            <span class="daily-launch-name">👑 Daily Queens</span>
+            <span class="daily-launch-name">👑 Queens</span>
             <span class="daily-launch-meta">
               ${daySummary.queens ? `✓ ${formatTime(daySummary.queens.timeMs)}` : `${queensDailyCfg.size}×${queensDailyCfg.size} • ${queensDailyCfg.label}`}
             </span>
           </div>
           <div class="daily-launch-icon">${daySummary.queens ? '✓' : '→'}</div>
+        </button>
+
+        <button class="daily-launch-btn ${daySummary.tango ? 'done' : ''}" type="button" id="hub-daily-tango">
+          <div>
+            <span class="daily-launch-name">☀️ Tango</span>
+            <span class="daily-launch-meta">
+              ${daySummary.tango ? `✓ ${formatTime(daySummary.tango.timeMs)}` : `${tangoDailyCfg.size}×${tangoDailyCfg.size} • ${tangoDailyCfg.label}`}
+            </span>
+          </div>
+          <div class="daily-launch-icon">${daySummary.tango ? '✓' : '→'}</div>
+        </button>
+
+        <button class="daily-launch-btn ${daySummary.bridges ? 'done' : ''}" type="button" id="hub-daily-bridges">
+          <div>
+            <span class="daily-launch-name">🌉 Bridges</span>
+            <span class="daily-launch-meta">
+              ${daySummary.bridges ? `✓ ${formatTime(daySummary.bridges.timeMs)}` : `${bridgesDailyCfg.size}×${bridgesDailyCfg.size} • ${bridgesDailyCfg.label}`}
+            </span>
+          </div>
+          <div class="daily-launch-icon">${daySummary.bridges ? '✓' : '→'}</div>
         </button>
       </div>
     </section>
@@ -151,7 +175,7 @@ export function renderHubView(container, appActions) {
       <div class="coming-soon-card">
         <div>
           <div class="coming-soon-title">🧩 Built to Grow</div>
-          <p class="coming-soon-desc">Modular arcade hub — ready for future games like Tango, Mini Sudoku &amp; Minesweeper.</p>
+          <p class="coming-soon-desc">Modular arcade hub — ready for Mini Sudoku, Nonograms &amp; No-Guess Mines next.</p>
         </div>
         <span class="pill-badge">Soon</span>
       </div>
@@ -179,6 +203,14 @@ export function renderHubView(container, appActions) {
 
   container.querySelector('#hub-daily-queens').addEventListener('click', () => {
     appActions.launchGame('queens', { mode: 'daily', dateKey: today });
+  });
+
+  container.querySelector('#hub-daily-tango').addEventListener('click', () => {
+    appActions.launchGame('tango', { mode: 'daily', dateKey: today });
+  });
+
+  container.querySelector('#hub-daily-bridges').addEventListener('click', () => {
+    appActions.launchGame('bridges', { mode: 'daily', dateKey: today });
   });
 
   container.querySelector('#hub-offline-btn').addEventListener('click', () => {

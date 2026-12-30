@@ -576,6 +576,14 @@ button:disabled {
   background: linear-gradient(135deg, var(--queens-accent), var(--accent));
 }
 
+.game-hub-art.tango-art {
+  background: linear-gradient(135deg, #F59E0B, #3B82F6);
+}
+
+.game-hub-art.bridges-art {
+  background: linear-gradient(135deg, #0EA5E9, #10B981);
+}
+
 .game-hub-info {
   flex: 1;
   min-width: 0;
@@ -787,6 +795,14 @@ button:disabled {
 
 .day-dot.queens {
   background: var(--queens-accent);
+}
+
+.day-dot.tango {
+  background: #F59E0B;
+}
+
+.day-dot.bridges {
+  background: #0EA5E9;
 }
 
 .calendar-day.selected .day-dot {

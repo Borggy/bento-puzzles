@@ -3,6 +3,8 @@
 // Register all games in the modular hub
 import './games/zip/index.js';
 import './games/queens/index.js';
+import './games/tango/index.js';
+import './games/bridges/index.js';
 
 import { getGame } from './games/registry.js';
 import { getSettings } from './core/storage.js';

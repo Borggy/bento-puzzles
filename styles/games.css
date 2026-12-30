@@ -602,3 +602,255 @@
   color: var(--text-muted);
   margin-top: 4px;
 }
+
+/* ==================== TANGO BOARD (SUN & MOON) ==================== */
+
+.tango-board-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.tango-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 4px;
+}
+
+[data-density="crisp"] .tango-grid {
+  gap: 2px;
+}
+
+.tango-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cell-bg);
+  border-radius: 11px;
+  border: 1.5px solid var(--cell-border);
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+[data-density="crisp"] .tango-cell {
+  border-radius: 4px;
+}
+
+.tango-cell.locked {
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-subtle));
+  border-color: var(--border-strong);
+}
+
+.tango-cell.locked::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  opacity: 0.65;
+}
+
+.tango-cell.conflict {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  animation: shakeCell 0.28s ease;
+}
+
+.tango-cell.hint-highlight {
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+  animation: hintPulse 0.85s ease infinite alternate;
+}
+
+.tango-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62%;
+  height: 62%;
+  pointer-events: none;
+  animation: queenPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tango-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tango-icon.sun {
+  color: #F59E0B;
+  filter: drop-shadow(0 2px 5px rgba(245, 158, 11, 0.34));
+}
+
+.tango-icon.moon {
+  color: #4F6EF7;
+  filter: drop-shadow(0 2px 5px rgba(79, 110, 247, 0.34));
+}
+
+[data-mode="dark"] .tango-icon.sun {
+  color: #FBBF24;
+}
+
+[data-mode="dark"] .tango-icon.moon {
+  color: #7DD3FC;
+}
+
+.tango-clues-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.tango-clue {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(18px, 5vw, 24px);
+  height: clamp(18px, 5vw, 24px);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(11px, 3vw, 14px);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.tango-clue.satisfied {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.tango-clue.violated {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #FFFFFF;
+}
+
+/* ==================== BRIDGES BOARD (HASHI) ==================== */
+
+.bridges-board-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 72%),
+    var(--cell-bg);
+  overflow: hidden;
+}
+
+.bridges-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bridge-grid-dot {
+  fill: var(--text-faint);
+  opacity: 0.24;
+}
+
+.bridge-lane-hit {
+  stroke: transparent;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+
+.bridge-guide {
+  stroke: var(--accent);
+  stroke-opacity: 0.26;
+  stroke-dasharray: 8 8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.bridge-line {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke 0.15s ease;
+  pointer-events: none;
+}
+
+.bridge-line.satisfied {
+  stroke: var(--success);
+}
+
+.bridge-line.hint-bridge {
+  stroke: var(--warning);
+  stroke-dasharray: 12 6;
+}
+
+.bridge-line.bump {
+  stroke: var(--danger);
+}
+
+.island-group {
+  cursor: pointer;
+}
+
+.island-circle {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 5;
+  transition: fill 0.16s ease, stroke 0.16s ease, transform 0.14s ease;
+}
+
+.island-group.selected .island-circle {
+  stroke: var(--accent);
+  stroke-width: 8;
+  fill: color-mix(in srgb, var(--accent) 15%, var(--bg-elevated));
+}
+
+.island-group.neighbor-target .island-circle {
+  stroke: var(--accent);
+  stroke-dasharray: 10 6;
+}
+
+.island-group.satisfied .island-circle {
+  fill: var(--success);
+  stroke: var(--success);
+}
+
+.island-group.over .island-circle {
+  fill: var(--danger);
+  stroke: var(--danger);
+}
+
+.island-group.hint-island .island-circle {
+  stroke: var(--warning);
+  stroke-width: 9;
+}
+
+.island-group.disconnected .island-circle {
+  stroke: var(--warning);
+  stroke-width: 8;
+}
+
+.island-label {
+  fill: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  user-select: none;
+}
+
+.island-group.satisfied .island-label,
+.island-group.over .island-label {
+  fill: #FFFFFF;
+}
+

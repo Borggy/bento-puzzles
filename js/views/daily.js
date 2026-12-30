@@ -4,6 +4,8 @@ import { getTodayKey, formatDateKey, formatDatePretty, getDailyPuzzleNumber } fr
 import { getDaySummary, getDailyStreak } from '../core/storage.js';
 import { getDailyZipConfig } from '../games/zip/engine.js';
 import { getDailyQueensConfig } from '../games/queens/engine.js';
+import { getDailyTangoConfig } from '../games/tango/engine.js';
+import { getDailyBridgesConfig } from '../games/bridges/engine.js';
 import { formatTime, escapeHtml } from '../core/ui.js';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -27,6 +29,8 @@ export function renderDailyView(container, appActions) {
     const selSummary = getDaySummary(selectedDate);
     const zipCfg = getDailyZipConfig(selectedDate);
     const queensCfg = getDailyQueensConfig(selectedDate);
+    const tangoCfg = getDailyTangoConfig(selectedDate);
+    const bridgesCfg = getDailyBridgesConfig(selectedDate);
     const puzzleNum = getDailyPuzzleNumber(selectedDate);
 
     let dayCellsHtml = '';
@@ -57,10 +61,19 @@ export function renderDailyView(container, appActions) {
           <span class="day-dots">
             ${summary.zip ? '<span class="day-dot zip"></span>' : ''}
             ${summary.queens ? '<span class="day-dot queens"></span>' : ''}
+            ${summary.tango ? '<span class="day-dot tango"></span>' : ''}
+            ${summary.bridges ? '<span class="day-dot bridges"></span>' : ''}
           </span>
         </button>
       `;
     }
+
+    const rows = [
+      { id: 'zip', emoji: '⚡', name: 'Daily Zip', cfg: zipCfg, done: selSummary.zip },
+      { id: 'queens', emoji: '👑', name: 'Daily Queens', cfg: queensCfg, done: selSummary.queens },
+      { id: 'tango', emoji: '☀️', name: 'Daily Tango', cfg: tangoCfg, done: selSummary.tango },
+      { id: 'bridges', emoji: '🌉', name: 'Daily Bridges', cfg: bridgesCfg, done: selSummary.bridges },
+    ];
 
     container.innerHTML = `
       <div class="page-header">
@@ -93,31 +106,23 @@ export function renderDailyView(container, appActions) {
       </div>
 
       <div class="card selected-day-panel">
-        <div class="archive-game-row">
-          <div>
-            <div style="font-weight: 800; font-size: 15px;">⚡ Daily Zip</div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-              ${zipCfg.size}×${zipCfg.size} ${escapeHtml(zipCfg.label)}
-              ${selSummary.zip ? ` • Solved in ${formatTime(selSummary.zip.timeMs)}` : ''}
-            </div>
-          </div>
-          <button class="btn ${selSummary.zip ? 'btn-secondary' : 'btn-primary'} btn-sm" type="button" id="arch-play-zip">
-            ${selSummary.zip ? 'Replay' : 'Play'}
-          </button>
-        </div>
-
-        <div class="archive-game-row">
-          <div>
-            <div style="font-weight: 800; font-size: 15px;">👑 Daily Queens</div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-              ${queensCfg.size}×${queensCfg.size} ${escapeHtml(queensCfg.label)}
-              ${selSummary.queens ? ` • Solved in ${formatTime(selSummary.queens.timeMs)}` : ''}
-            </div>
-          </div>
-          <button class="btn ${selSummary.queens ? 'btn-secondary' : 'btn-primary'} btn-sm" type="button" id="arch-play-queens">
-            ${selSummary.queens ? 'Replay' : 'Play'}
-          </button>
-        </div>
+        ${rows
+          .map(
+            (r) => `
+              <div class="archive-game-row">
+                <div>
+                  <div style="font-weight: 800; font-size: 15px;">${r.emoji} ${r.name}</div>
+                  <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                    ${r.cfg.size}×${r.cfg.size} ${escapeHtml(r.cfg.label)}
+                    ${r.done ? ` • Solved in ${formatTime(r.done.timeMs)}` : ''}
+                  </div>
+                </div>
+                <button class="btn ${r.done ? 'btn-secondary' : 'btn-primary'} btn-sm" type="button" data-arch-play="${r.id}">
+                  ${r.done ? 'Replay' : 'Play'}
+                </button>
+              </div>`
+          )
+          .join('')}
       </div>
     `;
 
@@ -147,12 +152,10 @@ export function renderDailyView(container, appActions) {
       });
     });
 
-    container.querySelector('#arch-play-zip').addEventListener('click', () => {
-      appActions.launchGame('zip', { mode: 'daily', dateKey: selectedDate });
-    });
-
-    container.querySelector('#arch-play-queens').addEventListener('click', () => {
-      appActions.launchGame('queens', { mode: 'daily', dateKey: selectedDate });
+    container.querySelectorAll('[data-arch-play]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appActions.launchGame(btn.dataset.archPlay, { mode: 'daily', dateKey: selectedDate });
+      });
     });
   }
 

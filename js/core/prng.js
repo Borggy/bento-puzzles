@@ -107,7 +107,8 @@ export function getDailyPuzzleNumber(dateKey) {
 }
 
 export function makeChallengeCode(gameId, mode, size, seedCode) {
-  const prefix = gameId === 'zip' ? 'ZIP' : gameId === 'queens' ? 'QNS' : gameId.slice(0, 3).toUpperCase();
+  const prefixMap = { zip: 'ZIP', queens: 'QNS', tango: 'TAN', bridges: 'BRG' };
+  const prefix = prefixMap[gameId] || gameId.slice(0, 3).toUpperCase();
   const modeShort = (mode || 'classic').slice(0, 3).toUpperCase();
   return `${prefix}-${modeShort}-${size}-${seedCode}`;
 }
@@ -117,16 +118,19 @@ export function parseChallengeCode(raw) {
   const parts = cleaned.split('-');
   if (parts.length !== 4) return null;
   const [prefix, modeShort, sizeStr, seedCode] = parts;
-  const gameId = prefix === 'ZIP' ? 'zip' : prefix === 'QNS' ? 'queens' : null;
+  const prefixToGame = { ZIP: 'zip', QNS: 'queens', TAN: 'tango', BRG: 'bridges' };
+  const gameId = prefixToGame[prefix] || null;
   if (!gameId) return null;
   const size = parseInt(sizeStr, 10);
-  if (!Number.isFinite(size) || size < 5 || size > 10) return null;
+  if (!Number.isFinite(size) || size < 4 || size > 13) return null;
   if (!seedCode || seedCode.length < 3) return null;
 
   const modeMap = {
     zip: { CLA: 'classic', FOR: 'fortress', VEI: 'veiled' },
     queens: { CLA: 'classic', CHE: 'chess', REL: 'relic' },
+    tango: { CLA: 'classic', SIG: 'signs', NOS: 'nosigns' },
+    bridges: { CLA: 'classic', TRI: 'triple', MYS: 'mystery' },
   };
-  const mode = modeMap[gameId][modeShort] || 'classic';
+  const mode = modeMap[gameId]?.[modeShort] || 'classic';
   return { gameId, mode, size, seedCode };
 }

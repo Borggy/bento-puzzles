@@ -7,7 +7,10 @@ const STORAGE_KEY = 'bento_arcade_state_v1';
 export const ACHIEVEMENTS = [
   { id: 'first_zip', emoji: '⚡', name: 'First Spark', desc: 'Complete your first Zip puzzle.' },
   { id: 'first_queens', emoji: '👑', name: 'Royal Debut', desc: 'Complete your first Queens puzzle.' },
-  { id: 'daily_double', emoji: '🌟', name: 'Daily Double', desc: 'Finish both Daily Zip & Daily Queens on the same day.' },
+  { id: 'first_tango', emoji: '☀️', name: 'Solar Eclipse', desc: 'Complete your first Tango puzzle.' },
+  { id: 'first_bridges', emoji: '🌉', name: 'Island Linker', desc: 'Complete your first Bridges puzzle.' },
+  { id: 'daily_double', emoji: '🌟', name: 'Daily Double', desc: 'Finish 2+ Daily puzzles on the same day.' },
+  { id: 'daily_sweep', emoji: '🍱', name: 'Full Bento', desc: 'Complete all 4 Daily puzzles in a single day.' },
   { id: 'streak_3', emoji: '🔥', name: 'Warming Up', desc: 'Reach a 3-day Daily puzzle streak.' },
   { id: 'streak_7', emoji: '💎', name: 'Weekly Ritual', desc: 'Reach a 7-day Daily puzzle streak.' },
   { id: 'flawless_5', emoji: '✨', name: 'Flawless Mind', desc: 'Solve 5 puzzles with zero hints.' },
@@ -17,6 +20,9 @@ export const ACHIEVEMENTS = [
   { id: 'veiled_clear', emoji: '🔮', name: 'Sixth Sense', desc: 'Solve a Veiled Mystery Zip puzzle.' },
   { id: 'chess_queen', emoji: '♟️', name: 'Grandmaster', desc: 'Win a Chess Queens full-diagonal puzzle.' },
   { id: 'relic_queen', emoji: '🪨', name: 'Stone Carver', desc: 'Win a Relic blocked-tile Queens puzzle.' },
+  { id: 'tango_signs', emoji: '⚖️', name: 'Sign Reader', desc: 'Win a Signs Only Tango puzzle.' },
+  { id: 'bridges_triple', emoji: '🏗️', name: 'Master Engineer', desc: 'Win a Triple Span Bridges puzzle.' },
+  { id: 'bridges_mystery', emoji: '🧭', name: 'Navigator', desc: 'Win a Mystery Islands Bridges puzzle.' },
   { id: 'blitz_pro', emoji: '🏆', name: 'Blitz Legend', desc: 'Score 500+ points in any Blitz Rush run.' },
   { id: 'solver_25', emoji: '🧠', name: 'Logic Artisan', desc: 'Solve 25 total puzzles across Bento.' },
 ];
@@ -45,17 +51,21 @@ function createEmptyGameStats() {
   };
 }
 
+const ALL_GAME_IDS = ['zip', 'queens', 'tango', 'bridges'];
+
 function createDefaultState() {
   return {
     version: 1,
     settings: { ...DEFAULT_SETTINGS },
-    daily: {}, // { 'YYYY-MM-DD': { zip?: {...}, queens?: {...} } }
+    daily: {}, // { 'YYYY-MM-DD': { zip?, queens?, tango?, bridges? } }
     stats: {
       zip: createEmptyGameStats(),
       queens: createEmptyGameStats(),
+      tango: createEmptyGameStats(),
+      bridges: createEmptyGameStats(),
     },
     achievements: {},
-    inProgress: {}, // { zip?: {...}, queens?: {...} }
+    inProgress: {},
     lastActive: null,
   };
 }
@@ -84,14 +94,15 @@ export function loadState() {
       return memoryState;
     }
     const parsed = JSON.parse(raw);
+    const mergedStats = {};
+    for (const gid of ALL_GAME_IDS) {
+      mergedStats[gid] = { ...createEmptyGameStats(), ...(parsed.stats?.[gid] || {}) };
+    }
     memoryState = {
       ...fallback,
       ...parsed,
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
-      stats: {
-        zip: { ...createEmptyGameStats(), ...(parsed.stats?.zip || {}) },
-        queens: { ...createEmptyGameStats(), ...(parsed.stats?.queens || {}) },
-      },
+      stats: mergedStats,
       daily: parsed.daily || {},
       achievements: parsed.achievements || {},
       inProgress: parsed.inProgress || {},
@@ -132,11 +143,16 @@ export function getDailyRecord(dateKey, gameId) {
 export function getDaySummary(dateKey) {
   const st = loadState();
   const entry = st.daily[dateKey] || {};
+  const doneCount = ALL_GAME_IDS.filter((id) => Boolean(entry[id])).length;
   return {
     zip: entry.zip || null,
     queens: entry.queens || null,
-    bothDone: Boolean(entry.zip && entry.queens),
-    anyDone: Boolean(entry.zip || entry.queens),
+    tango: entry.tango || null,
+    bridges: entry.bridges || null,
+    doneCount,
+    totalGames: ALL_GAME_IDS.length,
+    bothDone: doneCount === ALL_GAME_IDS.length,
+    anyDone: doneCount > 0,
   };
 }
 
@@ -145,7 +161,7 @@ export function getDailyStreak() {
   const today = getTodayKey();
   const yesterday = prevDateKey(today);
 
-  const hasAny = (dk) => Boolean(st.daily[dk]?.zip || st.daily[dk]?.queens);
+  const hasAny = (dk) => ALL_GAME_IDS.some((id) => Boolean(st.daily[dk]?.[id]));
 
   let current = 0;
   let cursor = hasAny(today) ? today : hasAny(yesterday) ? yesterday : null;
@@ -169,8 +185,13 @@ export function getDailyStreak() {
     prev = k;
   }
 
-  const dailyDoubles = Object.values(st.daily).filter((d) => d.zip && d.queens).length;
-  return { current, best, dailyDoubles };
+  const dailyDoubles = Object.values(st.daily).filter(
+    (d) => ALL_GAME_IDS.filter((id) => Boolean(d?.[id])).length >= 2
+  ).length;
+  const fullSweeps = Object.values(st.daily).filter(
+    (d) => ALL_GAME_IDS.every((id) => Boolean(d?.[id]))
+  ).length;
+  return { current, best, dailyDoubles, fullSweeps };
 }
 
 export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = null }) {
@@ -183,7 +204,15 @@ export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = n
   gs.totalTimeMs += Math.max(0, timeMs);
   gs.modesSolved[mode] = (gs.modesSolved[mode] || 0) + 1;
 
-  const sizeKey = `${mode === 'chess' ? 'chess_' : mode === 'fortress' ? 'fort_' : ''}${size}`;
+  const prefixByMode = {
+    chess: 'chess_',
+    fortress: 'fort_',
+    signs: 'signs_',
+    nosigns: 'nosigns_',
+    triple: 'triple_',
+    mystery: 'mystery_',
+  };
+  const sizeKey = `${prefixByMode[mode] || ''}${size}`;
   if (!gs.bestBySize[sizeKey] || timeMs < gs.bestBySize[sizeKey]) {
     gs.bestBySize[sizeKey] = timeMs;
   }
@@ -237,15 +266,20 @@ function evaluateAchievements(st, ctx = {}) {
     }
   };
 
-  const zipS = st.stats.zip;
-  const queensS = st.stats.queens;
-  const totalSolved = (zipS?.solved || 0) + (queensS?.solved || 0);
-  const totalFlawless = (zipS?.flawless || 0) + (queensS?.flawless || 0);
-  const { current, best, dailyDoubles } = getDailyStreak();
+  const zipS = st.stats.zip || createEmptyGameStats();
+  const queensS = st.stats.queens || createEmptyGameStats();
+  const tangoS = st.stats.tango || createEmptyGameStats();
+  const bridgesS = st.stats.bridges || createEmptyGameStats();
+  const totalSolved = zipS.solved + queensS.solved + tangoS.solved + bridgesS.solved;
+  const totalFlawless = zipS.flawless + queensS.flawless + tangoS.flawless + bridgesS.flawless;
+  const { current, best, dailyDoubles, fullSweeps } = getDailyStreak();
 
   if (zipS.solved >= 1) unlock('first_zip');
   if (queensS.solved >= 1) unlock('first_queens');
+  if (tangoS.solved >= 1) unlock('first_tango');
+  if (bridgesS.solved >= 1) unlock('first_bridges');
   if (dailyDoubles >= 1) unlock('daily_double');
+  if (fullSweeps >= 1) unlock('daily_sweep');
   if (Math.max(current, best) >= 3) unlock('streak_3');
   if (Math.max(current, best) >= 7) unlock('streak_7');
   if (totalFlawless >= 5) unlock('flawless_5');
@@ -257,7 +291,18 @@ function evaluateAchievements(st, ctx = {}) {
   if (zipS.modesSolved?.veiled >= 1) unlock('veiled_clear');
   if (queensS.modesSolved?.chess >= 1) unlock('chess_queen');
   if (queensS.modesSolved?.relic >= 1) unlock('relic_queen');
-  if ((ctx.blitzScore || 0) >= 500 || Math.max(zipS.blitzBestScore, queensS.blitzBestScore) >= 500) {
+  if (tangoS.modesSolved?.signs >= 1) unlock('tango_signs');
+  if (bridgesS.modesSolved?.triple >= 1) unlock('bridges_triple');
+  if (bridgesS.modesSolved?.mystery >= 1) unlock('bridges_mystery');
+
+  const maxBlitz = Math.max(
+    ctx.blitzScore || 0,
+    zipS.blitzBestScore || 0,
+    queensS.blitzBestScore || 0,
+    tangoS.blitzBestScore || 0,
+    bridgesS.blitzBestScore || 0
+  );
+  if (maxBlitz >= 500) {
     unlock('blitz_pro');
   }
 
@@ -300,14 +345,15 @@ export function importBackupJson(raw) {
     throw new Error('Invalid Bento backup file.');
   }
   const base = createDefaultState();
+  const mergedStats = {};
+  for (const gid of ALL_GAME_IDS) {
+    mergedStats[gid] = { ...createEmptyGameStats(), ...(parsed.stats?.[gid] || {}) };
+  }
   memoryState = {
     ...base,
     ...parsed,
     settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
-    stats: {
-      zip: { ...createEmptyGameStats(), ...(parsed.stats?.zip || {}) },
-      queens: { ...createEmptyGameStats(), ...(parsed.stats?.queens || {}) },
-    },
+    stats: mergedStats,
     daily: parsed.daily || {},
     achievements: parsed.achievements || {},
     inProgress: parsed.inProgress || {},

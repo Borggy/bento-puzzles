@@ -1,24 +1,24 @@
-# Bento — Daily Zip & Queens Arcade
+# Bento — Daily Zip, Queens, Tango & Bridges Arcade
 
-A touch-first, portrait-friendly, offline-ready mobile PWA featuring **Zip** and **Queens** logic puzzles — built with zero build-step dependencies so you can host it for free on **GitHub Pages** and install it on **iPhone** for Airplane Mode play.
+A touch-first, portrait-friendly, offline-ready mobile PWA featuring **Zip**, **Queens**, **Tango**, and **Bridges** logic puzzles — built with zero build-step dependencies so you can host it for free on **GitHub Pages** and install it on **iPhone** for Airplane Mode play.
 
 ## Games & Modes
 
 ### ⚡ Zip
 Connect every numbered checkpoint (`1 → 2 → 3 → …`) with one continuous orthogonal path while filling **100% of tiles** on the grid and respecting dark barrier walls.
-- **Daily**: Date-seeded puzzle shared with all friends + full **Daily Archive Calendar**.
-- **Classic**: Endless uniquely-solvable puzzles (`5×5` Chill to `8×8` Master).
-- **Fortress**: Heavy labyrinth walls with minimal numbered clues.
-- **Veiled**: Mystery checkpoints stay hidden (`?`) until you reach the previous checkpoint.
-- **Blitz**: 2-minute speedrun with `+12s` bonuses and escalating board sizes.
+- **Daily**, **Classic** (`5×5`–`8×8`), **Fortress** (heavy walls), **Veiled** (`?` hidden future pins), and **Blitz** (2-minute speedrun).
 
 ### 👑 Queens
 Place 1 Queen in every row, column, and colored region with no two Queens touching (not even diagonally).
-- **Daily**: Date-seeded puzzle synced across friends + weekday variant surprises.
-- **Classic**: Authentic LinkedIn-style Queens (`6×6` Mini up to `10×10` Master) with tap-cycle, **drag-to-paint ×**, smart **Auto-X**, and deductive hints.
-- **Chess Queens**: Full-diagonal attack twist like classic Chess!
-- **Relic**: Permanently sealed stone tiles reshape regions for fresh deductions.
-- **Blitz**: 2-minute speedrun with `+15s` bonuses and combo points.
+- **Daily**, **Classic** (`6×6`–`10×10`), **Chess Queens** (full-diagonal attacks), **Relic** (sealed stone tiles), and **Blitz**.
+
+### ☀️ Tango
+Balance Suns ☀️ and Moons 🌙 equally in every row & column with never 3 in a row, while obeying `=` (match) and `×` (opposite) edge signs.
+- **Daily**, **Classic** (`4×4`–`10×10`), **Signs Only** (1 anchor tile + pure `=`/`×` logic), **No Signs** (classic Binairo), and **Blitz**.
+
+### 🌉 Bridges
+Connect every numbered island with horizontal/vertical bridges into a single crossing-free network matching each island's exact bridge count.
+- **Daily**, **Classic** (`7×7`–`10×10`), **Triple Span** (up to 3 parallel bridges!), **Mystery Isles** (hidden `?` islands), and **Blitz**.
 
 ## Hosting Free on GitHub Pages
 

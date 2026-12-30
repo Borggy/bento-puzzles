@@ -19,6 +19,19 @@ import {
   computeAutoXSet,
   getQueensHint,
 } from '../js/games/queens/engine.js';
+import {
+  generateTangoPuzzle,
+  solveTango,
+  evaluateTangoBoard,
+  getTangoHint,
+} from '../js/games/tango/engine.js';
+import {
+  generateBridgesPuzzle,
+  solveBridges,
+  evaluateBridgesBoard,
+  hasCrossingBridge,
+  getBridgesHint,
+} from '../js/games/bridges/engine.js';
 import { makeChallengeCode, parseChallengeCode } from '../js/core/prng.js';
 
 function assertRegionContiguous(size, regions, regId, blockedSet) {
@@ -206,6 +219,148 @@ test('Queens: auto-X, conflicts, and deductive hint engine work properly', () =>
   assert.ok(nextHint && (nextHint.type === 'place' || nextHint.type === 'eliminate'));
 });
 
+test('Tango: daily determinism across dates', () => {
+  const a1 = generateTangoPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const a2 = generateTangoPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const b = generateTangoPuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.deepEqual(a1.solution, a2.solution);
+  assert.deepEqual(a1.givens, a2.givens);
+  assert.deepEqual(a1.clues, a2.clues);
+  assert.notDeepEqual(a1.solution, b.solution);
+});
+
+test('Tango: generates uniquely solvable boards across all sizes and modes', () => {
+  const cases = [
+    { mode: 'classic', size: 4, seedCode: 'T4A' },
+    { mode: 'classic', size: 6, seedCode: 'T6A' },
+    { mode: 'classic', size: 8, seedCode: 'T8A' },
+    { mode: 'classic', size: 10, seedCode: 'T10A' },
+    { mode: 'signs', size: 6, seedCode: 'TS6' },
+    { mode: 'signs', size: 8, seedCode: 'TS8' },
+    { mode: 'nosigns', size: 6, seedCode: 'TN6' },
+    { mode: 'nosigns', size: 8, seedCode: 'TN8' },
+    { mode: 'daily', dateKey: '2026-12-28' }, // Mon 6x6
+    { mode: 'daily', dateKey: '2027-01-01' }, // Fri 6x6 Signs Only
+    { mode: 'daily', dateKey: '2027-01-02' }, // Sat 6x6 No Signs
+    { mode: 'daily', dateKey: '2027-01-03' }, // Sun 8x8 Grand
+  ];
+
+  for (const cfg of cases) {
+    const t0 = performance.now();
+    const p = generateTangoPuzzle(cfg);
+    const dt = performance.now() - t0;
+
+    assert.ok(dt < 1500, `Tango generation too slow (${dt.toFixed(1)}ms) for ${JSON.stringify(cfg)}`);
+    assert.ok(p.uniqueVerified, `Tango puzzle must verify unique for ${JSON.stringify(cfg)}`);
+
+    const ev = evaluateTangoBoard(p, p.solution);
+    assert.equal(ev.isSolved, true);
+    assert.equal(ev.conflictCells.size, 0);
+
+    const res = solveTango(p.size, p.givens, p.clues, 2, 25000);
+    assert.equal(res.count, 1, `Expected unique Tango solution for ${JSON.stringify(cfg)}`);
+
+    if (p.variant === 'nosigns') assert.equal(p.clues.length, 0);
+    if (p.variant === 'signs') {
+      const givenCount = p.givens.filter((v) => v !== 0).length;
+      assert.equal(givenCount, 1, 'Signs Only mode should have exactly 1 anchor tile');
+    }
+  }
+});
+
+test('Tango: hint engine catches mistakes and suggests deductions', () => {
+  const p = generateTangoPuzzle({ mode: 'classic', size: 6, seedCode: 'THINT' });
+  const board = p.givens.slice();
+  const h1 = getTangoHint(p, board);
+  assert.ok(h1 && h1.type === 'place');
+
+  // Place a wrong symbol on an empty tile
+  const emptyIdx = board.findIndex((v) => v === 0);
+  board[emptyIdx] = 3 - p.solution[emptyIdx];
+  const hErr = getTangoHint(p, board);
+  assert.equal(hErr.type, 'error');
+  assert.equal(hErr.cell, emptyIdx);
+});
+
+test('Bridges: daily determinism across dates', () => {
+  const a1 = generateBridgesPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const a2 = generateBridgesPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const b = generateBridgesPuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.deepEqual(a1.islands, a2.islands);
+  assert.deepEqual(a1.solution, a2.solution);
+  assert.notDeepEqual(a1.islands, b.islands);
+});
+
+test('Bridges: generates uniquely solvable connected non-crossing maps across all modes', () => {
+  const cases = [
+    { mode: 'classic', size: 7, seedCode: 'B7A' },
+    { mode: 'classic', size: 8, seedCode: 'B8A' },
+    { mode: 'classic', size: 9, seedCode: 'B9A' },
+    { mode: 'classic', size: 10, seedCode: 'B10A' },
+    { mode: 'triple', size: 7, seedCode: 'BT7' },
+    { mode: 'triple', size: 8, seedCode: 'BT8' },
+    { mode: 'mystery', size: 7, seedCode: 'BM7' },
+    { mode: 'mystery', size: 8, seedCode: 'BM8' },
+    { mode: 'blitz', size: 6, seedCode: 'BB6' },
+    { mode: 'daily', dateKey: '2026-12-28' }, // Mon 7x7
+    { mode: 'daily', dateKey: '2027-01-01' }, // Fri 8x8 Triple Span
+    { mode: 'daily', dateKey: '2027-01-02' }, // Sat 8x8 Mystery Isles
+    { mode: 'daily', dateKey: '2027-01-03' }, // Sun 10x10 Grand
+  ];
+
+  for (const cfg of cases) {
+    const t0 = performance.now();
+    const p = generateBridgesPuzzle(cfg);
+    const dt = performance.now() - t0;
+
+    assert.ok(dt < 1500, `Bridges generation too slow (${dt.toFixed(1)}ms) for ${JSON.stringify(cfg)}`);
+    assert.ok(p.uniqueVerified);
+
+    // No crossing bridges in solution
+    for (let e = 0; e < p.edges.length; e++) {
+      if (p.solution[e] > 0) {
+        assert.equal(hasCrossingBridge(p, p.solution, e), false);
+      }
+    }
+
+    // Solution satisfies all counts and connects 100% of islands
+    const ev = evaluateBridgesBoard(p, p.solution);
+    assert.equal(ev.isSolved, true);
+    assert.equal(ev.isConnected, true);
+
+    // Strict uniqueness verified by solver
+    const res = solveBridges(p.islands, p.edges, p.crosses, p.incident, {
+      maxBridges: p.maxBridges,
+      mysteryIds: p.mysteryIds,
+      maxSolutions: 2,
+      maxNodes: 8000,
+    });
+    assert.equal(res.count, 1, `Expected unique Bridges solution for ${JSON.stringify(cfg)}`);
+
+    if (p.variant === 'mystery') {
+      assert.ok(p.mysteryIds.size >= 1, 'Mystery mode must include at least 1 hidden ? island');
+    }
+  }
+});
+
+test('Bridges: hint engine suggests valid additions and catches excess bridges', () => {
+  const p = generateBridgesPuzzle({ mode: 'classic', size: 7, seedCode: 'BHINT' });
+  const emptyWeights = new Array(p.edges.length).fill(0);
+  const h1 = getBridgesHint(p, emptyWeights);
+  assert.ok(h1 && h1.type === 'add');
+
+  // Place an excess bridge where solution has 0
+  const zeroEdge = p.solution.findIndex((w) => w === 0);
+  if (zeroEdge !== -1) {
+    emptyWeights[zeroEdge] = 1;
+    const hErr = getBridgesHint(p, emptyWeights);
+    assert.equal(hErr.type, 'error');
+    assert.equal(hErr.edgeId, zeroEdge);
+  }
+});
+
 test('Challenge codes round-trip cleanly', () => {
   const c1 = makeChallengeCode('zip', 'fortress', 7, 'K8M2Q');
   assert.deepEqual(parseChallengeCode(c1), {
@@ -221,6 +376,22 @@ test('Challenge codes round-trip cleanly', () => {
     mode: 'chess',
     size: 8,
     seedCode: 'P4V9X',
+  });
+
+  const c3 = makeChallengeCode('tango', 'signs', 6, 'S7N2W');
+  assert.deepEqual(parseChallengeCode(c3), {
+    gameId: 'tango',
+    mode: 'signs',
+    size: 6,
+    seedCode: 'S7N2W',
+  });
+
+  const c4 = makeChallengeCode('bridges', 'triple', 8, 'B9R4M');
+  assert.deepEqual(parseChallengeCode(c4), {
+    gameId: 'bridges',
+    mode: 'triple',
+    size: 8,
+    seedCode: 'B9R4M',
   });
 });
 
