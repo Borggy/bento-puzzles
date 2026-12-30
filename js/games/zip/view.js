@@ -891,6 +891,9 @@ export function mountZipView(container, options = {}, appActions) {
     boardWrapEl.addEventListener('pointermove', onPointerMove);
     boardWrapEl.addEventListener('pointerup', onPointerUp);
     boardWrapEl.addEventListener('pointercancel', onPointerUp);
+    boardWrapEl.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    boardWrapEl.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    boardWrapEl.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   }
 
   // Keyboard support for desktop convenience (arrow keys / WASD + Z undo)

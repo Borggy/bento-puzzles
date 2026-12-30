@@ -227,6 +227,30 @@ window.addEventListener('offline', () => {
   if (currentTab === 'hub' && !unmountActiveGame) renderHubView(mainView, appActions);
 });
 
+// Prevent iOS Safari double-tap-to-zoom & pinch-zoom glitches during rapid tapping
+document.addEventListener('dblclick', (e) => {
+  if (e.target && e.target.closest('input, textarea')) return;
+  e.preventDefault();
+}, { passive: false });
+
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+
+let lastTouchEndTime = 0;
+document.addEventListener(
+  'touchend',
+  (e) => {
+    // Allow rapid clicks on standard buttons/inputs (protected by CSS touch-action: manipulation)
+    if (e.target && e.target.closest('button, a, input, textarea, select, label')) return;
+    const now = Date.now();
+    if (now - lastTouchEndTime <= 340) {
+      e.preventDefault();
+    }
+    lastTouchEndTime = now;
+  },
+  { passive: false }
+);
+
 // Boot!
 applyTheme();
 registerOfflineWorker();

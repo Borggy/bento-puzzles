@@ -814,6 +814,9 @@ export function mountQueensView(container, options = {}, appActions) {
     gridEl.addEventListener('pointermove', onPointerMove);
     gridEl.addEventListener('pointerup', onPointerUp);
     gridEl.addEventListener('pointercancel', onPointerUp);
+    gridEl.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    gridEl.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    gridEl.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   }
 
   function onKeyDown(e) {
