@@ -14,6 +14,9 @@ import { getDailyQueensConfig } from '../games/queens/engine.js';
 import { getDailyTangoConfig } from '../games/tango/engine.js';
 import { getDailyBridgesConfig } from '../games/bridges/engine.js';
 import { getDailyArrowsConfig } from '../games/arrows/engine.js';
+import { getDailySolitaireConfig } from '../games/solitaire/engine.js';
+import { getDailyBallSortConfig } from '../games/ballsort/engine.js';
+import { getDailyTetrisConfig } from '../games/tetris/engine.js';
 import { ICONS, formatTime, showToast, escapeHtml } from '../core/ui.js';
 
 export function renderHubView(container, appActions) {
@@ -22,11 +25,16 @@ export function renderHubView(container, appActions) {
   const streak = getDailyStreak();
   const state = loadState();
   const games = getAllGames();
-  const zipDailyCfg = getDailyZipConfig(today);
-  const queensDailyCfg = getDailyQueensConfig(today);
-  const tangoDailyCfg = getDailyTangoConfig(today);
-  const bridgesDailyCfg = getDailyBridgesConfig(today);
-  const arrowsDailyCfg = getDailyArrowsConfig(today);
+  const dailyItems = [
+    { id: 'zip', emoji: '⚡', name: 'Zip', meta: `${getDailyZipConfig(today).size}×${getDailyZipConfig(today).size}`, done: daySummary.zip },
+    { id: 'queens', emoji: '👑', name: 'Queens', meta: `${getDailyQueensConfig(today).size}×${getDailyQueensConfig(today).size}`, done: daySummary.queens },
+    { id: 'tango', emoji: '☀️', name: 'Tango', meta: `${getDailyTangoConfig(today).size}×${getDailyTangoConfig(today).size}`, done: daySummary.tango },
+    { id: 'bridges', emoji: '🌉', name: 'Bridges', meta: `${getDailyBridgesConfig(today).size}×${getDailyBridgesConfig(today).size}`, done: daySummary.bridges },
+    { id: 'arrows', emoji: '🏹', name: 'Arrows', meta: `${getDailyArrowsConfig(today).W}×${getDailyArrowsConfig(today).H}`, done: daySummary.arrows },
+    { id: 'solitaire', emoji: '🃏', name: 'Solitaire', meta: getDailySolitaireConfig(today).label, done: daySummary.solitaire },
+    { id: 'ballsort', emoji: '🧪', name: 'Ball Sort', meta: `${getDailyBallSortConfig(today).colors} colors`, done: daySummary.ballsort },
+    { id: 'tetris', emoji: '🧱', name: 'Tetris', meta: getDailyTetrisConfig(today).label, done: daySummary.tetris },
+  ];
   const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
   const effectiveDark = document.documentElement.dataset.mode === 'dark';
 
@@ -68,55 +76,20 @@ export function renderHubView(container, appActions) {
       </div>
 
       <div class="daily-quick-row">
-        <button class="daily-launch-btn ${daySummary.zip ? 'done' : ''}" type="button" id="hub-daily-zip">
-          <div>
-            <span class="daily-launch-name">⚡ Zip</span>
-            <span class="daily-launch-meta">
-              ${daySummary.zip ? `✓ ${formatTime(daySummary.zip.timeMs)}` : `${zipDailyCfg.size}×${zipDailyCfg.size} • ${zipDailyCfg.label}`}
-            </span>
-          </div>
-          <div class="daily-launch-icon">${daySummary.zip ? '✓' : '→'}</div>
-        </button>
-
-        <button class="daily-launch-btn ${daySummary.queens ? 'done' : ''}" type="button" id="hub-daily-queens">
-          <div>
-            <span class="daily-launch-name">👑 Queens</span>
-            <span class="daily-launch-meta">
-              ${daySummary.queens ? `✓ ${formatTime(daySummary.queens.timeMs)}` : `${queensDailyCfg.size}×${queensDailyCfg.size} • ${queensDailyCfg.label}`}
-            </span>
-          </div>
-          <div class="daily-launch-icon">${daySummary.queens ? '✓' : '→'}</div>
-        </button>
-
-        <button class="daily-launch-btn ${daySummary.tango ? 'done' : ''}" type="button" id="hub-daily-tango">
-          <div>
-            <span class="daily-launch-name">☀️ Tango</span>
-            <span class="daily-launch-meta">
-              ${daySummary.tango ? `✓ ${formatTime(daySummary.tango.timeMs)}` : `${tangoDailyCfg.size}×${tangoDailyCfg.size} • ${tangoDailyCfg.label}`}
-            </span>
-          </div>
-          <div class="daily-launch-icon">${daySummary.tango ? '✓' : '→'}</div>
-        </button>
-
-        <button class="daily-launch-btn ${daySummary.bridges ? 'done' : ''}" type="button" id="hub-daily-bridges">
-          <div>
-            <span class="daily-launch-name">🌉 Bridges</span>
-            <span class="daily-launch-meta">
-              ${daySummary.bridges ? `✓ ${formatTime(daySummary.bridges.timeMs)}` : `${bridgesDailyCfg.size}×${bridgesDailyCfg.size} • ${bridgesDailyCfg.label}`}
-            </span>
-          </div>
-          <div class="daily-launch-icon">${daySummary.bridges ? '✓' : '→'}</div>
-        </button>
-
-        <button class="daily-launch-btn ${daySummary.arrows ? 'done' : ''}" type="button" id="hub-daily-arrows" style="grid-column: span 2;">
-          <div>
-            <span class="daily-launch-name">🏹 Daily Arrows Labyrinth</span>
-            <span class="daily-launch-meta">
-              ${daySummary.arrows ? `✓ Solved in ${formatTime(daySummary.arrows.timeMs)}` : `${arrowsDailyCfg.W}×${arrowsDailyCfg.H} • ${arrowsDailyCfg.label}`}
-            </span>
-          </div>
-          <div class="daily-launch-icon">${daySummary.arrows ? '✓' : '→'}</div>
-        </button>
+        ${dailyItems
+          .map(
+            (item) => `
+              <button class="daily-launch-btn ${item.done ? 'done' : ''}" type="button" data-hub-daily="${item.id}">
+                <div>
+                  <span class="daily-launch-name">${item.emoji} ${item.name}</span>
+                  <span class="daily-launch-meta">
+                    ${item.done ? `✓ ${formatTime(item.done.timeMs)}` : escapeHtml(item.meta)}
+                  </span>
+                </div>
+                <div class="daily-launch-icon">${item.done ? '✓' : '→'}</div>
+              </button>`
+          )
+          .join('')}
       </div>
     </section>
 
@@ -201,24 +174,10 @@ export function renderHubView(container, appActions) {
     </div>
   `;
 
-  container.querySelector('#hub-daily-zip').addEventListener('click', () => {
-    appActions.launchGame('zip', { mode: 'daily', dateKey: today });
-  });
-
-  container.querySelector('#hub-daily-queens').addEventListener('click', () => {
-    appActions.launchGame('queens', { mode: 'daily', dateKey: today });
-  });
-
-  container.querySelector('#hub-daily-tango').addEventListener('click', () => {
-    appActions.launchGame('tango', { mode: 'daily', dateKey: today });
-  });
-
-  container.querySelector('#hub-daily-bridges').addEventListener('click', () => {
-    appActions.launchGame('bridges', { mode: 'daily', dateKey: today });
-  });
-
-  container.querySelector('#hub-daily-arrows').addEventListener('click', () => {
-    appActions.launchGame('arrows', { mode: 'daily', dateKey: today });
+  container.querySelectorAll('[data-hub-daily]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      appActions.launchGame(btn.dataset.hubDaily, { mode: 'daily', dateKey: today });
+    });
   });
 
   container.querySelector('#hub-offline-btn').addEventListener('click', () => {
@@ -237,6 +196,7 @@ export function renderHubView(container, appActions) {
     appActions.launchGame(resume.gameId, {
       mode: resume.mode,
       dateKey: resume.dateKey,
+      level: resume.level,
       size: resume.size,
       seedCode: resume.seedCode,
       resume: true,

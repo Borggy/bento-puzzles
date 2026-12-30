@@ -363,11 +363,37 @@ export function mountQueensView(container, options = {}, appActions) {
 
   function handleHint() {
     if (solved || blitzEnded) return;
+    // Two-stage hint: Stage 1 highlights the color region & logic rule; Stage 2 pinpoints the exact tile!
+    if (hintState && hintState.stage === 1) {
+      hintState = {
+        ...hintState,
+        stage: 2,
+        message: hintState.fullMessage,
+      };
+      playHint();
+      renderBoardState();
+      return;
+    }
+
     const { merged } = getMergedBoard();
     const hint = getQueensHint(puzzle, merged);
     if (!hint) return;
     hintsUsed++;
-    hintState = hint;
+
+    if (hint.type === 'error') {
+      hintState = { ...hint, stage: 2, fullMessage: hint.message };
+    } else {
+      const nudge =
+        hint.type === 'eliminate'
+          ? 'Look at the highlighted color region — it forces an × elimination in a nearby row, column, or neighbor!'
+          : 'Focus on the highlighted color region — its Queen spot is forced!';
+      hintState = {
+        ...hint,
+        stage: 1,
+        fullMessage: hint.message,
+        message: `${nudge} (Tap Hint again to pinpoint)`,
+      };
+    }
     playHint();
     renderBoardState();
   }
@@ -595,7 +621,7 @@ export function mountQueensView(container, options = {}, appActions) {
 
       const val = merged[i];
       const isConflict = evalRes.conflictCells.has(i);
-      const isHintCell = Boolean(hintState && hintState.cell === i);
+      const isHintCell = Boolean(hintState && hintState.stage === 2 && hintState.cell === i);
       const isHintRegion = Boolean(hintState && hintState.region === puzzle.regions[i]);
 
       cellEl.classList.toggle('conflict', isConflict);

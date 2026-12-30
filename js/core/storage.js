@@ -10,8 +10,11 @@ export const ACHIEVEMENTS = [
   { id: 'first_tango', emoji: '☀️', name: 'Solar Eclipse', desc: 'Complete your first Tango puzzle.' },
   { id: 'first_bridges', emoji: '🌉', name: 'Island Linker', desc: 'Complete your first Bridges puzzle.' },
   { id: 'first_arrows', emoji: '🏹', name: 'First Escape', desc: 'Untangle your first Arrows labyrinth.' },
+  { id: 'first_solitaire', emoji: '🃏', name: 'Card Shark', desc: 'Win your first Klondike Solitaire deal.' },
+  { id: 'first_ballsort', emoji: '🧪', name: 'Tube Alchemist', desc: 'Sort your first Ball Sort test-tube rack.' },
+  { id: 'first_tetris', emoji: '🧱', name: 'Block Stacker', desc: 'Complete a Tetris Sprint, Cheese, or Daily run.' },
   { id: 'daily_double', emoji: '🌟', name: 'Daily Double', desc: 'Finish 2+ Daily puzzles on the same day.' },
-  { id: 'daily_sweep', emoji: '🍱', name: 'Full Bento', desc: 'Complete all 5 Daily puzzles in a single day.' },
+  { id: 'daily_sweep', emoji: '🍱', name: 'Full Bento', desc: 'Complete all 8 Daily puzzles in a single day.' },
   { id: 'streak_3', emoji: '🔥', name: 'Warming Up', desc: 'Reach a 3-day Daily puzzle streak.' },
   { id: 'streak_7', emoji: '💎', name: 'Weekly Ritual', desc: 'Reach a 7-day Daily puzzle streak.' },
   { id: 'flawless_5', emoji: '✨', name: 'Flawless Mind', desc: 'Solve 5 puzzles with zero hints.' },
@@ -27,7 +30,9 @@ export const ACHIEVEMENTS = [
   { id: 'arrows_colossus', emoji: '🐉', name: 'Colossus Tamer', desc: 'Clear an Arrows labyrinth with 100+ arrows.' },
   { id: 'arrows_untouchable', emoji: '🛡️', name: 'Untouchable', desc: 'Clear a 50+ arrow board with 0 bumps & 0 hints.' },
   { id: 'arrows_architect', emoji: '🏛️', name: 'Labyrinth Architect', desc: 'Clear 3 different custom Arrows silhouettes.' },
-  { id: 'blitz_pro', emoji: '🏆', name: 'Blitz Legend', desc: 'Score 500+ points in any Blitz/Rush run.' },
+  { id: 'solitaire_vegas', emoji: '🎰', name: 'Vegas Winner', desc: 'Turn a profit in Vegas Solitaire.' },
+  { id: 'ballsort_tight', emoji: '🎯', name: 'Tight Squeeze', desc: 'Solve a 1-empty-tube Tight Ball Sort rack.' },
+  { id: 'blitz_pro', emoji: '🏆', name: 'Blitz Legend', desc: 'Score 500+ points in any Blitz/Rush/Ultra run.' },
   { id: 'solver_25', emoji: '🧠', name: 'Logic Artisan', desc: 'Solve 25 total puzzles across Bento.' },
 ];
 
@@ -41,6 +46,8 @@ const DEFAULT_SETTINGS = {
   autoX: true,
   queensTapMode: 'x-first', // 'x-first' | 'queen-first'
   colorblindPatterns: false,
+  solitaireDraw: 1, // 1 | 3
+  solitaireLayout: 'left', // 'left' (4 aces top-left) | 'right' (4 aces top-right)
 };
 
 function createEmptyGameStats() {
@@ -55,20 +62,16 @@ function createEmptyGameStats() {
   };
 }
 
-const ALL_GAME_IDS = ['zip', 'queens', 'tango', 'bridges', 'arrows'];
+const ALL_GAME_IDS = ['zip', 'queens', 'tango', 'bridges', 'arrows', 'solitaire', 'ballsort', 'tetris'];
 
 function createDefaultState() {
+  const stats = {};
+  for (const id of ALL_GAME_IDS) stats[id] = createEmptyGameStats();
   return {
     version: 1,
     settings: { ...DEFAULT_SETTINGS },
-    daily: {}, // { 'YYYY-MM-DD': { zip?, queens?, tango?, bridges?, arrows? } }
-    stats: {
-      zip: createEmptyGameStats(),
-      queens: createEmptyGameStats(),
-      tango: createEmptyGameStats(),
-      bridges: createEmptyGameStats(),
-      arrows: createEmptyGameStats(),
-    },
+    daily: {},
+    stats,
     arrowsCampaign: { currentLevel: 1, stars: {}, shapesCleared: [] },
     achievements: {},
     inProgress: {},
@@ -156,6 +159,9 @@ export function getDaySummary(dateKey) {
     tango: entry.tango || null,
     bridges: entry.bridges || null,
     arrows: entry.arrows || null,
+    solitaire: entry.solitaire || null,
+    ballsort: entry.ballsort || null,
+    tetris: entry.tetris || null,
     doneCount,
     totalGames: ALL_GAME_IDS.length,
     bothDone: doneCount === ALL_GAME_IDS.length,
@@ -219,6 +225,11 @@ export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = n
     triple: 'triple_',
     mystery: 'mystery_',
     campaign: 'camp_',
+    winnable: 'win_',
+    vegas: 'vegas_',
+    tight: 'tight_',
+    sprint: 'sprint_',
+    cheese: 'cheese_',
   };
   const sizeKey = `${prefixByMode[mode] || ''}${size}`;
   if (!gs.bestBySize[sizeKey] || timeMs < gs.bestBySize[sizeKey]) {
@@ -274,13 +285,17 @@ function evaluateAchievements(st, ctx = {}) {
     }
   };
 
-  const zipS = st.stats.zip || createEmptyGameStats();
-  const queensS = st.stats.queens || createEmptyGameStats();
-  const tangoS = st.stats.tango || createEmptyGameStats();
-  const bridgesS = st.stats.bridges || createEmptyGameStats();
-  const arrowsS = st.stats.arrows || createEmptyGameStats();
-  const totalSolved = zipS.solved + queensS.solved + tangoS.solved + bridgesS.solved + arrowsS.solved;
-  const totalFlawless = zipS.flawless + queensS.flawless + tangoS.flawless + bridgesS.flawless + arrowsS.flawless;
+  const gsOf = (id) => st.stats[id] || createEmptyGameStats();
+  const zipS = gsOf('zip');
+  const queensS = gsOf('queens');
+  const tangoS = gsOf('tango');
+  const bridgesS = gsOf('bridges');
+  const arrowsS = gsOf('arrows');
+  const solS = gsOf('solitaire');
+  const bsS = gsOf('ballsort');
+  const tetS = gsOf('tetris');
+  const totalSolved = ALL_GAME_IDS.reduce((acc, id) => acc + gsOf(id).solved, 0);
+  const totalFlawless = ALL_GAME_IDS.reduce((acc, id) => acc + gsOf(id).flawless, 0);
   const { current, best, dailyDoubles, fullSweeps } = getDailyStreak();
 
   if (zipS.solved >= 1) unlock('first_zip');
@@ -288,6 +303,9 @@ function evaluateAchievements(st, ctx = {}) {
   if (tangoS.solved >= 1) unlock('first_tango');
   if (bridgesS.solved >= 1) unlock('first_bridges');
   if (arrowsS.solved >= 1) unlock('first_arrows');
+  if (solS.solved >= 1) unlock('first_solitaire');
+  if (bsS.solved >= 1) unlock('first_ballsort');
+  if (tetS.solved >= 1) unlock('first_tetris');
   if (dailyDoubles >= 1) unlock('daily_double');
   if (fullSweeps >= 1) unlock('daily_sweep');
   if (Math.max(current, best) >= 3) unlock('streak_3');
@@ -304,6 +322,8 @@ function evaluateAchievements(st, ctx = {}) {
   if (tangoS.modesSolved?.signs >= 1) unlock('tango_signs');
   if (bridgesS.modesSolved?.triple >= 1) unlock('bridges_triple');
   if (bridgesS.modesSolved?.mystery >= 1) unlock('bridges_mystery');
+  if (bsS.modesSolved?.tight >= 1) unlock('ballsort_tight');
+  if (ctx.gameId === 'solitaire' && (ctx.extra?.vegasProfit || 0) > 0) unlock('solitaire_vegas');
 
   if (ctx.gameId === 'arrows' && ctx.extra) {
     if ((ctx.extra.totalArrows || 0) >= 100) unlock('arrows_colossus');
@@ -315,11 +335,7 @@ function evaluateAchievements(st, ctx = {}) {
 
   const maxBlitz = Math.max(
     ctx.blitzScore || 0,
-    zipS.blitzBestScore || 0,
-    queensS.blitzBestScore || 0,
-    tangoS.blitzBestScore || 0,
-    bridgesS.blitzBestScore || 0,
-    arrowsS.blitzBestScore || 0
+    ...ALL_GAME_IDS.map((id) => gsOf(id).blitzBestScore || 0)
   );
   if (maxBlitz >= 500) {
     unlock('blitz_pro');
@@ -335,6 +351,7 @@ export function saveInProgress(gameId, payload) {
     gameId,
     mode: payload.mode,
     dateKey: payload.dateKey || null,
+    level: payload.level || null,
     size: payload.size,
     seedCode: payload.seedCode || null,
     label: payload.label || '',
@@ -373,6 +390,12 @@ export function importBackupJson(raw) {
     ...parsed,
     settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
     stats: mergedStats,
+    arrowsCampaign: {
+      currentLevel: 1,
+      stars: {},
+      shapesCleared: [],
+      ...(parsed.arrowsCampaign || {}),
+    },
     daily: parsed.daily || {},
     achievements: parsed.achievements || {},
     inProgress: parsed.inProgress || {},

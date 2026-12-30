@@ -1,6 +1,6 @@
 // Bento Offline-First Service Worker (iOS Safari PWA + Airplane Mode Ready)
 
-const CACHE_NAME = 'bento-puzzles-v1.2.1';
+const CACHE_NAME = 'bento-puzzles-v1.3.1';
 
 // Every runtime asset MUST be listed here (verified by automated tests!)
 const PRECACHE_URLS = [
@@ -37,6 +37,15 @@ const PRECACHE_URLS = [
   './js/games/arrows/engine.js',
   './js/games/arrows/view.js',
   './js/games/arrows/index.js',
+  './js/games/solitaire/engine.js',
+  './js/games/solitaire/view.js',
+  './js/games/solitaire/index.js',
+  './js/games/ballsort/engine.js',
+  './js/games/ballsort/view.js',
+  './js/games/ballsort/index.js',
+  './js/games/tetris/engine.js',
+  './js/games/tetris/view.js',
+  './js/games/tetris/index.js',
   './js/views/hub.js',
   './js/views/daily.js',
   './js/views/stats.js',

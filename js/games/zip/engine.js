@@ -624,6 +624,9 @@ export function getZipHint(puzzle, path) {
     return {
       type: 'step',
       cells: [sol[0], sol[1]],
+      nudgeCells: [sol[0]],
+      nudgeMessage: 'Start at checkpoint 1 and scan nearby walls & corners!',
+      revealMessage: 'Start at 1 and drag toward the highlighted tile.',
       message: 'Start at 1 and drag toward the highlighted tile.',
     };
   }
@@ -634,19 +637,54 @@ export function getZipHint(puzzle, path) {
         type: 'wrong',
         divergeIndex: i,
         wrongCell: path[i],
+        nudgeMessage: 'Your line drifts off the unique path at the red tile — drag back or Undo!',
+        revealMessage: 'Your line drifts off the unique path at the red tile — drag back or Undo!',
         message: 'Your line drifts off the unique path here — tap Undo or drag back from the red tile.',
       };
     }
   }
 
+  const head = path[path.length - 1];
+  const nextCell = sol[path.length];
   const nextCells = [];
   for (let i = path.length; i < Math.min(sol.length, path.length + 2); i++) {
     nextCells.push(sol[i]);
   }
+
+  // Analyze WHY this move is forced for a helpful non-spoiling nudge!
+  const visited = new Set(path);
+  const openNbs = cellNeighbors(head, puzzle.size).filter(
+    (nb) => !visited.has(nb) && !puzzle.wallSet.has(edgeKey(head, nb))
+  );
+  const nextR = (nextCell / puzzle.size) | 0;
+  const nextC = nextCell % puzzle.size;
+  const isCornerOrEdge =
+    nextR === 0 || nextR === puzzle.size - 1 || nextC === 0 || nextC === puzzle.size - 1;
+  const headHasWall = cellNeighbors(head, puzzle.size).some((nb) =>
+    puzzle.wallSet.has(edgeKey(head, nb))
+  );
+
+  let nudgeMessage = 'Look closely around your line head — avoid cutting off empty tiles!';
+  if (openNbs.length === 1) {
+    nudgeMessage = 'Only 1 unblocked neighbor is open from your head — follow the forced corridor!';
+  } else if (headHasWall) {
+    nudgeMessage = 'A nearby wall restricts your options — watch which turn keeps all tiles reachable!';
+  } else if (isCornerOrEdge) {
+    nudgeMessage = 'Tackle the nearby edge/corner now so it does not become a trapped dead-end!';
+  }
+
+  const revealMessage =
+    nextCells.length > 1
+      ? 'Drag along the highlighted next steps!'
+      : 'Connect into the final checkpoint to complete the grid!';
+
   return {
     type: 'step',
     cells: nextCells,
-    message: nextCells.length > 1 ? 'Follow the next highlighted steps!' : 'Connect to the final checkpoint to win!',
+    nudgeCells: [nextCell],
+    nudgeMessage,
+    revealMessage,
+    message: revealMessage,
   };
 }
 

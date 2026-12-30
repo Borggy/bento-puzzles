@@ -245,10 +245,25 @@ export function mountTangoView(container, options = {}, appActions) {
 
   function handleHint() {
     if (solved || blitzEnded) return;
+    // Two-stage hint: 1st tap nudges the zone/rule; 2nd tap reveals the exact symbol & full proof!
+    if (hintState && hintState.stage === 1) {
+      hintState = {
+        ...hintState,
+        stage: 2,
+        message: hintState.revealMessage || hintState.message,
+      };
+      playHint();
+      renderBoardState();
+      return;
+    }
     const hint = getTangoHint(puzzle, board);
     if (!hint) return;
     hintsUsed++;
-    hintState = hint;
+    hintState = {
+      ...hint,
+      stage: 1,
+      message: `${hint.nudgeMessage || hint.message} (Tap Hint again to reveal)`,
+    };
     playHint();
     renderBoardState();
   }
@@ -466,7 +481,10 @@ export function mountTangoView(container, options = {}, appActions) {
       const cellEl = cellsEls[i];
       const val = board[i];
       cellEl.classList.toggle('conflict', ev.conflictCells.has(i));
-      cellEl.classList.toggle('hint-highlight', Boolean(hintState && hintState.cell === i));
+      const inFocus = Boolean(hintState?.focusCells?.includes(i));
+      const isExactTarget = Boolean(hintState && hintState.stage === 2 && hintState.cell === i);
+      cellEl.classList.toggle('hint-focus', inFocus && !isExactTarget);
+      cellEl.classList.toggle('hint-highlight', isExactTarget || (hintState?.focusCells?.length === 1 && hintState.cell === i));
 
       const slot = cellEl.querySelector('.t-slot');
       const tag = String(val);

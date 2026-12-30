@@ -422,8 +422,8 @@ button:disabled {
 .daily-quick-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 15px;
+  gap: 8px;
+  margin-top: 13px;
   position: relative;
   z-index: 1;
 }
@@ -432,9 +432,9 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 12px 13px;
-  border-radius: 16px;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(8px);
   color: #FFFFFF;
@@ -449,27 +449,27 @@ button:disabled {
 }
 
 .daily-launch-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   display: block;
 }
 
 .daily-launch-meta {
-  font-size: 11px;
+  font-size: 10.5px;
   opacity: 0.88;
   display: block;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .daily-launch-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 13px;
   flex-shrink: 0;
 }
 
@@ -586,6 +586,18 @@ button:disabled {
 
 .game-hub-art.arrows-art {
   background: linear-gradient(135deg, #1E293B, #2563EB);
+}
+
+.game-hub-art.solitaire-art {
+  background: linear-gradient(135deg, #059669, #065F46);
+}
+
+.game-hub-art.ballsort-art {
+  background: linear-gradient(135deg, #EC4899, #8B5CF6);
+}
+
+.game-hub-art.tetris-art {
+  background: linear-gradient(135deg, #06B6D4, #4F46E5);
 }
 
 .game-hub-info {
@@ -811,6 +823,18 @@ button:disabled {
 
 .day-dot.arrows {
   background: #3B82F6;
+}
+
+.day-dot.solitaire {
+  background: #10B981;
+}
+
+.day-dot.ballsort {
+  background: #EC4899;
+}
+
+.day-dot.tetris {
+  background: #06B6D4;
 }
 
 .calendar-day.selected .day-dot {

@@ -105,10 +105,32 @@ export function renderSettingsView(container, appActions) {
 
       <div class="setting-row">
         <div>
-          <div class="setting-title">Queens Region Symbols</div>
-          <div class="setting-desc">Colorblind-friendly micro symbols inside each color zone</div>
+          <div class="setting-title">Colorblind Symbols</div>
+          <div class="setting-desc">Distinct shapes inside Queens zones &amp; Ball Sort spheres</div>
         </div>
         <button type="button" class="switch ${s.colorblindPatterns ? 'on' : ''}" data-toggle="colorblindPatterns" aria-pressed="${s.colorblindPatterns}"></button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Solitaire Card Draw</div>
+          <div class="setting-desc">Draw 1 card (default) or classic 3 cards per tap</div>
+        </div>
+        <div class="segmented">
+          <button type="button" class="${s.solitaireDraw !== 3 ? 'active' : ''}" data-soldraw="1">Draw 1</button>
+          <button type="button" class="${s.solitaireDraw === 3 ? 'active' : ''}" data-soldraw="3">Draw 3</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Solitaire 4 Ace Spots</div>
+          <div class="setting-desc">Place foundations on top-left (default) or top-right</div>
+        </div>
+        <div class="segmented">
+          <button type="button" class="${s.solitaireLayout !== 'right' ? 'active' : ''}" data-sollayout="left">Top Left</button>
+          <button type="button" class="${s.solitaireLayout === 'right' ? 'active' : ''}" data-sollayout="right">Top Right</button>
+        </div>
       </div>
 
       <div class="setting-row">
@@ -191,6 +213,20 @@ export function renderSettingsView(container, appActions) {
   container.querySelectorAll('[data-tapmode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       updateSettings({ queensTapMode: btn.dataset.tapmode });
+      renderSettingsView(container, appActions);
+    });
+  });
+
+  container.querySelectorAll('[data-soldraw]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      updateSettings({ solitaireDraw: Number(btn.dataset.soldraw) });
+      renderSettingsView(container, appActions);
+    });
+  });
+
+  container.querySelectorAll('[data-sollayout]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      updateSettings({ solitaireLayout: btn.dataset.sollayout });
       renderSettingsView(container, appActions);
     });
   });

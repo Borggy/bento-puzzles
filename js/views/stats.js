@@ -11,6 +11,11 @@ function formatRecordLabel(key) {
   if (key.startsWith('triple_')) return `Triple Span ${key.slice(7)}×${key.slice(7)}`;
   if (key.startsWith('mystery_')) return `Mystery ${key.slice(8)}×${key.slice(8)}`;
   if (key.startsWith('camp_')) return `Campaign (${key.slice(5)}w)`;
+  if (key.startsWith('win_')) return `Winnable Draw-${key.slice(4)}`;
+  if (key.startsWith('vegas_')) return `Vegas Draw-${key.slice(6)}`;
+  if (key.startsWith('tight_')) return `Tight ${key.slice(6)} Colors`;
+  if (key.startsWith('sprint_')) return `Sprint ${key.slice(7)}L`;
+  if (key.startsWith('cheese_')) return `Cheese ${key.slice(7)}L`;
   return `${key}×${key} Grid`;
 }
 
@@ -23,6 +28,9 @@ export function renderStatsView(container) {
     { id: 'tango', label: '☀️ Tango Records', stats: st.stats.tango },
     { id: 'bridges', label: '🌉 Bridges Records', stats: st.stats.bridges },
     { id: 'arrows', label: '🏹 Arrows Records', stats: st.stats.arrows },
+    { id: 'solitaire', label: '🃏 Solitaire Records', stats: st.stats.solitaire },
+    { id: 'ballsort', label: '🧪 Ball Sort Records', stats: st.stats.ballsort },
+    { id: 'tetris', label: '🧱 Tetris Records', stats: st.stats.tetris },
   ];
   const totalSolved = gameList.reduce((acc, g) => acc + (g.stats?.solved || 0), 0);
   const totalFlawless = gameList.reduce((acc, g) => acc + (g.stats?.flawless || 0), 0);

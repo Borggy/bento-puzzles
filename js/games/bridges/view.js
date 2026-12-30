@@ -292,11 +292,36 @@ export function mountBridgesView(container, options = {}, appActions) {
 
   function handleHint() {
     if (solved || blitzEnded) return;
+    // Two-stage hint: Stage 1 highlights the island to inspect; Stage 2 highlights the exact span!
+    if (hintState && hintState.stage === 1) {
+      hintState = {
+        ...hintState,
+        stage: 2,
+        message: hintState.fullMessage,
+      };
+      playHint();
+      renderSvgBoard();
+      return;
+    }
+
     const hint = getBridgesHint(puzzle, weights);
     if (!hint) return;
     hintsUsed++;
-    hintState = hint;
     selectedIsland = -1;
+
+    if (hint.type === 'error') {
+      hintState = { ...hint, stage: 2, fullMessage: hint.message };
+    } else {
+      const focusIslandId = hint.islands?.[0];
+      const isl = puzzle.islands[focusIslandId];
+      const label = isl && !isl.mystery ? `Island ${isl.target}` : 'the highlighted island';
+      hintState = {
+        ...hint,
+        stage: 1,
+        fullMessage: hint.message,
+        message: `Inspect ${label} — count its remaining bridges vs. open directions! (Tap Hint again to show span)`,
+      };
+    }
     playHint();
     renderSvgBoard();
   }
@@ -568,7 +593,7 @@ export function mountBridgesView(container, options = {}, appActions) {
       }
 
       // Render active single / double / triple bridges (or hint / bump flash)
-      const isHintEdge = hintState && hintState.edgeId === eId;
+      const isHintEdge = Boolean(hintState && hintState.stage === 2 && hintState.edgeId === eId);
       const isBump = bumpEdgeId === eId;
       const bothSat = ev.satisfiedIslands.has(e.a) && ev.satisfiedIslands.has(e.b);
       const lineCls = `bridge-line ${bothSat && !isHintEdge ? 'satisfied' : ''} ${isHintEdge ? 'hint-bridge' : ''} ${isBump ? 'bump' : ''}`;
@@ -602,7 +627,14 @@ export function mountBridgesView(container, options = {}, appActions) {
       if (ev.overIslands.has(isl.id)) classes.push('over');
       else if (ev.satisfiedIslands.has(isl.id)) classes.push('satisfied');
       if (ev.disconnectedIslands.has(isl.id)) classes.push('disconnected');
-      if (hintState && hintState.islands?.includes(isl.id)) classes.push('hint-island');
+      if (
+        hintState &&
+        (hintState.stage === 2
+          ? hintState.islands?.includes(isl.id)
+          : hintState.islands?.[0] === isl.id)
+      ) {
+        classes.push('hint-island');
+      }
 
       const label = isl.mystery ? '?' : String(isl.target);
       islandsHtml += `

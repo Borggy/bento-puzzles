@@ -7,6 +7,9 @@ import { getDailyQueensConfig } from '../games/queens/engine.js';
 import { getDailyTangoConfig } from '../games/tango/engine.js';
 import { getDailyBridgesConfig } from '../games/bridges/engine.js';
 import { getDailyArrowsConfig } from '../games/arrows/engine.js';
+import { getDailySolitaireConfig } from '../games/solitaire/engine.js';
+import { getDailyBallSortConfig } from '../games/ballsort/engine.js';
+import { getDailyTetrisConfig } from '../games/tetris/engine.js';
 import { formatTime, escapeHtml } from '../core/ui.js';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -33,6 +36,9 @@ export function renderDailyView(container, appActions) {
     const tangoCfg = getDailyTangoConfig(selectedDate);
     const bridgesCfg = getDailyBridgesConfig(selectedDate);
     const arrowsCfg = getDailyArrowsConfig(selectedDate);
+    const solitaireCfg = getDailySolitaireConfig(selectedDate);
+    const ballsortCfg = getDailyBallSortConfig(selectedDate);
+    const tetrisCfg = getDailyTetrisConfig(selectedDate);
     const puzzleNum = getDailyPuzzleNumber(selectedDate);
 
     let dayCellsHtml = '';
@@ -66,6 +72,9 @@ export function renderDailyView(container, appActions) {
             ${summary.tango ? '<span class="day-dot tango"></span>' : ''}
             ${summary.bridges ? '<span class="day-dot bridges"></span>' : ''}
             ${summary.arrows ? '<span class="day-dot arrows"></span>' : ''}
+            ${summary.solitaire ? '<span class="day-dot solitaire"></span>' : ''}
+            ${summary.ballsort ? '<span class="day-dot ballsort"></span>' : ''}
+            ${summary.tetris ? '<span class="day-dot tetris"></span>' : ''}
           </span>
         </button>
       `;
@@ -77,6 +86,9 @@ export function renderDailyView(container, appActions) {
       { id: 'tango', emoji: '☀️', name: 'Daily Tango', sizeText: `${tangoCfg.size}×${tangoCfg.size}`, cfg: tangoCfg, done: selSummary.tango },
       { id: 'bridges', emoji: '🌉', name: 'Daily Bridges', sizeText: `${bridgesCfg.size}×${bridgesCfg.size}`, cfg: bridgesCfg, done: selSummary.bridges },
       { id: 'arrows', emoji: '🏹', name: 'Daily Arrows', sizeText: `${arrowsCfg.W}×${arrowsCfg.H}`, cfg: arrowsCfg, done: selSummary.arrows },
+      { id: 'solitaire', emoji: '🃏', name: 'Daily Solitaire', sizeText: 'Klondike', cfg: solitaireCfg, done: selSummary.solitaire },
+      { id: 'ballsort', emoji: '🧪', name: 'Daily Ball Sort', sizeText: `${ballsortCfg.colors} Colors`, cfg: ballsortCfg, done: selSummary.ballsort },
+      { id: 'tetris', emoji: '🧱', name: 'Daily Tetris', sizeText: 'Seeded Bag', cfg: tetrisCfg, done: selSummary.tetris },
     ];
 
     container.innerHTML = `

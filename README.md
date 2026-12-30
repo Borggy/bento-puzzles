@@ -24,6 +24,19 @@ Connect every numbered island with horizontal/vertical bridges into a single cro
 Untangle dense interlocking snake-arrows that slither off the board when their exit ray is clear.
 - **Daily**, **Campaign (200+ Levels across 8 Chapters + Endless 201+)**, **Rush (90s Arcade)**, **Zen (∞ Hearts)**, and **Custom Lab** (10 board silhouettes, sizes up to `26×32` Colossal, Ink/Spectrum/Length styles, Sightline Peek, and pinch-to-zoom).
 
+### 🃏 Solitaire *(Klondike)*
+Classic Klondike Solitaire with smart one-tap auto-move, Auto-Finish cascade, and guaranteed-winnable deals.
+- Defaults to **1-Card Draw** and **4 Ace spots on the Top-Left**, both adjustable in Settings or in-game (**Draw 1 / Draw 3**, **Top Left / Top Right**).
+- **Daily (Winnable)**, **Winnable**, **Classic**, **Vegas**, and **3m Blitz**.
+
+### 🧪 Ball Sort
+Sort vibrant color spheres into matching test tubes with a real Best-First hint solver.
+- **Daily**, **Classic** (5–11 colors), **Mystery ?** (hidden lower balls), **Tight** (1 empty tube — guaranteed solvable), and **Blitz**.
+
+### 🧱 Tetris
+Modern Guideline Tetris with seeded 7-bag piece queues, SRS wall kicks, Ghost Piece, Hold slot, and dual swipe + ergonomic mobile thumb pad controls.
+- **Daily (Seeded Bag)**, **Marathon**, **Sprint 40**, **2m Ultra**, and **Cheese** (garbage digging).
+
 ## Hosting Free on GitHub Pages
 
 1. Push this folder to a new GitHub repository (e.g. `bento-puzzles`).

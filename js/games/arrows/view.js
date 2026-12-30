@@ -518,10 +518,8 @@ export function mountArrowsView(container, options = {}, appActions) {
     const best = findBestFreeArrow(puzzle.W, puzzle.H, occ, arrows);
     if (!best) return;
 
-    hintId = best.id;
-    hintsUsed++;
-
-    // Smoothly pan camera to center the hinted arrow's head
+    // Two-stage hint: Stage 1 smoothly pans to the clear zone without glowing the exact arrow;
+    // Stage 2 glows the exact arrow & its dashed exit ray!
     const head = best.cells[best.cells.length - 1];
     const hr = (head / puzzle.W) | 0;
     const hc = head % puzzle.W;
@@ -529,6 +527,15 @@ export function mountArrowsView(container, options = {}, appActions) {
     cam.targetPanX = -((hc + 0.5 - puzzle.W / 2) * S);
     cam.targetPanY = -((hr + 0.5 - puzzle.H / 2) * S);
     clampPan();
+
+    if (hintId === -2) {
+      hintId = best.id;
+      showToast('Golden arrow has a clear exit ray!', 'default', 2200);
+    } else {
+      hintId = -2; // Pan-only nudge stage
+      hintsUsed++;
+      showToast('Look near center — an arrow here has a clear exit! (Tap Hint again to glow it)', 'default', 2600);
+    }
 
     playHint();
   }

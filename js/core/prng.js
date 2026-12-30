@@ -107,7 +107,16 @@ export function getDailyPuzzleNumber(dateKey) {
 }
 
 export function makeChallengeCode(gameId, mode, size, seedCode) {
-  const prefixMap = { zip: 'ZIP', queens: 'QNS', tango: 'TAN', bridges: 'BRG', arrows: 'ARR' };
+  const prefixMap = {
+    zip: 'ZIP',
+    queens: 'QNS',
+    tango: 'TAN',
+    bridges: 'BRG',
+    arrows: 'ARR',
+    solitaire: 'SOL',
+    ballsort: 'BSR',
+    tetris: 'TET',
+  };
   const prefix = prefixMap[gameId] || gameId.slice(0, 3).toUpperCase();
   const modeShort = (mode || 'classic').slice(0, 3).toUpperCase();
   return `${prefix}-${modeShort}-${size}-${seedCode}`;
@@ -118,11 +127,20 @@ export function parseChallengeCode(raw) {
   const parts = cleaned.split('-');
   if (parts.length !== 4) return null;
   const [prefix, modeShort, sizeStr, seedCode] = parts;
-  const prefixToGame = { ZIP: 'zip', QNS: 'queens', TAN: 'tango', BRG: 'bridges', ARR: 'arrows' };
+  const prefixToGame = {
+    ZIP: 'zip',
+    QNS: 'queens',
+    TAN: 'tango',
+    BRG: 'bridges',
+    ARR: 'arrows',
+    SOL: 'solitaire',
+    BSR: 'ballsort',
+    TET: 'tetris',
+  };
   const gameId = prefixToGame[prefix] || null;
   if (!gameId) return null;
   const size = parseInt(sizeStr, 10);
-  if (!Number.isFinite(size) || size < 4 || size > 32) return null;
+  if (!Number.isFinite(size) || size < 1 || size > 40) return null;
   if (!seedCode || seedCode.length < 3) return null;
 
   const modeMap = {
@@ -131,6 +149,9 @@ export function parseChallengeCode(raw) {
     tango: { CLA: 'classic', SIG: 'signs', NOS: 'nosigns' },
     bridges: { CLA: 'classic', TRI: 'triple', MYS: 'mystery' },
     arrows: { CAM: 'campaign', ZEN: 'zen', CUS: 'custom' },
+    solitaire: { WIN: 'winnable', CLA: 'classic', VEG: 'vegas' },
+    ballsort: { CLA: 'classic', MYS: 'mystery', TIG: 'tight' },
+    tetris: { MAR: 'marathon', SPR: 'sprint', ULT: 'ultra', CHE: 'cheese' },
   };
   const mode = modeMap[gameId]?.[modeShort] || 'classic';
   return { gameId, mode, size, seedCode };

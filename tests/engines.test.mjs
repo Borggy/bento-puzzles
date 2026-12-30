@@ -39,6 +39,26 @@ import {
   findBlocker,
   findBestFreeArrow,
 } from '../js/games/arrows/engine.js';
+import {
+  generateSolitaireGame,
+  isDealWinnableFast,
+  findSolitaireHint,
+} from '../js/games/solitaire/engine.js';
+import {
+  generateBallSortPuzzle,
+  solveBallSort,
+  isBallSortSolved,
+  getBallSortHint,
+} from '../js/games/ballsort/engine.js';
+import {
+  COLS,
+  TOTAL_ROWS,
+  createTetrisGame,
+  movePiece,
+  rotatePiece,
+  holdCurrentPiece,
+  hardDropPiece,
+} from '../js/games/tetris/engine.js';
 import { makeChallengeCode, parseChallengeCode } from '../js/core/prng.js';
 
 function assertRegionContiguous(size, regions, regId, blockedSet) {
@@ -276,11 +296,11 @@ test('Tango: generates uniquely solvable boards across all sizes and modes', () 
   }
 });
 
-test('Tango: hint engine catches mistakes and suggests deductions', () => {
+test('Tango: hint engine catches mistakes and applies LinkedIn-style deductions (including = pair & x quota)', () => {
   const p = generateTangoPuzzle({ mode: 'classic', size: 6, seedCode: 'THINT' });
   const board = p.givens.slice();
   const h1 = getTangoHint(p, board);
-  assert.ok(h1 && h1.type === 'place');
+  assert.ok(h1 && h1.type === 'place' && h1.nudgeMessage && h1.revealMessage);
 
   // Place a wrong symbol on an empty tile
   const emptyIdx = board.findIndex((v) => v === 0);
@@ -288,6 +308,21 @@ test('Tango: hint engine catches mistakes and suggests deductions', () => {
   const hErr = getTangoHint(p, board);
   assert.equal(hErr.type, 'error');
   assert.equal(hErr.cell, emptyIdx);
+
+  // Synthetic test: [Sun | _ = _ | _ | _ | _] -> '=' pair next to Sun MUST be Moon!
+  const synPuzzle = {
+    size: 6,
+    totalCells: 36,
+    solution: new Array(36).fill(2),
+    clues: [{ a: 1, b: 2, type: '=', key: '1-2', orientation: 'v', r: 0, c: 1 }],
+  };
+  synPuzzle.solution[0] = 1;
+  const synBoard = new Array(36).fill(0);
+  synBoard[0] = 1;
+  const hEq = getTangoHint(synPuzzle, synBoard);
+  assert.equal(hEq.cell, 1);
+  assert.equal(hEq.value, 2);
+  assert.match(hEq.revealMessage, /3 in a row/i);
 });
 
 test('Bridges: daily determinism across dates', () => {
@@ -426,6 +461,102 @@ test('Arrows: smart hint selects an unblocked arrow cleanly', () => {
   assert.equal(findBlocker(p.W, p.H, occ, best), null, 'Hinted arrow must have zero blockers');
 });
 
+test('Solitaire: daily determinism, valid 52-card deal & winnable verification', () => {
+  const a1 = generateSolitaireGame({ mode: 'daily', dateKey: '2026-12-30' });
+  const a2 = generateSolitaireGame({ mode: 'daily', dateKey: '2026-12-30' });
+  const b = generateSolitaireGame({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.deepEqual(a1.initialState.tableau, a2.initialState.tableau);
+  assert.deepEqual(a1.initialState.stock, a2.initialState.stock);
+  assert.notDeepEqual(a1.initialState.stock, b.initialState.stock);
+
+  // Verify 52 unique cards
+  const seen = new Set();
+  for (const col of a1.initialState.tableau) for (const c of col) seen.add(c.id);
+  for (const c of a1.initialState.stock) seen.add(c.id);
+  assert.equal(seen.size, 52);
+
+  // Verify winnable mode generates solver-verified winnable deals
+  const winDeal = generateSolitaireGame({ mode: 'winnable', seedCode: 'WIN77' });
+  assert.equal(winDeal.winnableVerified, true);
+  assert.equal(isDealWinnableFast(winDeal.initialState), true);
+
+  const hint = findSolitaireHint(winDeal.initialState);
+  assert.ok(hint && hint.message);
+});
+
+test('Ball Sort: daily determinism, strict solvability across sizes/modes & smart hints', () => {
+  const a1 = generateBallSortPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const a2 = generateBallSortPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const b = generateBallSortPuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.deepEqual(a1.initialTubes, a2.initialTubes);
+  assert.notDeepEqual(a1.initialTubes, b.initialTubes);
+
+  const cases = [
+    { mode: 'classic', size: 5, seedCode: 'BS5' },
+    { mode: 'classic', size: 7, seedCode: 'BS7' },
+    { mode: 'classic', size: 9, seedCode: 'BS9' },
+    { mode: 'classic', size: 11, seedCode: 'BS11' },
+    { mode: 'mystery', size: 7, seedCode: 'BSM7' },
+    { mode: 'tight', size: 5, seedCode: 'BST5' },
+    { mode: 'tight', size: 7, seedCode: 'BST7' },
+  ];
+
+  for (const cfg of cases) {
+    const p = generateBallSortPuzzle(cfg);
+    assert.equal(isBallSortSolved(p.initialTubes), false);
+    const sol = solveBallSort(p.initialTubes, 6500);
+    assert.ok(sol && sol.length > 0, `Ball Sort must be solvable for ${JSON.stringify(cfg)}`);
+
+    // Replay solution moves and confirm board becomes 100% solved!
+    const sim = p.initialTubes.map((t) => t.slice());
+    for (const mv of sol) {
+      sim[mv.to].push(sim[mv.from].pop());
+    }
+    assert.equal(isBallSortSolved(sim), true);
+
+    const hint = getBallSortHint(p.initialTubes);
+    assert.ok(hint.from >= 0 && hint.to >= 0);
+  }
+});
+
+test('Tetris: seeded 7-bag determinism, SRS rotation, hold, hard drop & line clear', () => {
+  const g1 = createTetrisGame({ mode: 'daily', dateKey: '2026-12-30' });
+  const g2 = createTetrisGame({ mode: 'daily', dateKey: '2026-12-30' });
+  const g3 = createTetrisGame({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.equal(g1.active.type, g2.active.type);
+  assert.deepEqual(g1.queue.slice(0, 14), g2.queue.slice(0, 14));
+  assert.notDeepEqual(g1.queue.slice(0, 14), g3.queue.slice(0, 14));
+
+  // Verify 7-bag contains all 7 distinct pieces across active + first 6 queued
+  const firstBag = new Set([g1.active.type, ...g1.queue.slice(0, 6)]);
+  assert.equal(firstBag.size, 7);
+
+  // Move, rotate, hold, and hard drop cleanly
+  assert.equal(rotatePiece(g1, 1), true);
+  assert.equal(movePiece(g1, -1, 0), true);
+  assert.equal(holdCurrentPiece(g1), true);
+  assert.equal(holdCurrentPiece(g1), false); // can't hold twice in one drop
+  const dropRes = hardDropPiece(g1);
+  assert.ok(dropRes.dropped >= 10);
+  assert.equal(g1.piecesPlaced, 1);
+
+  // Test line clear on a filled bottom row
+  for (let c = 0; c < COLS; c++) g1.grid[TOTAL_ROWS - 1][c] = 'I';
+  const clearRes = hardDropPiece(g1);
+  assert.ok(clearRes.cleared >= 1);
+  assert.ok(g1.lines >= 1);
+
+  // Test Cheese mode creates garbage rows with exactly 1 hole each
+  const ch = createTetrisGame({ mode: 'cheese', seedCode: 'CHZ1' });
+  for (let r = TOTAL_ROWS - 8; r < TOTAL_ROWS; r++) {
+    const holes = ch.grid[r].filter((cell) => cell === null).length;
+    assert.equal(holes, 1);
+  }
+});
+
 test('Challenge codes round-trip cleanly', () => {
   const c1 = makeChallengeCode('zip', 'fortress', 7, 'K8M2Q');
   assert.deepEqual(parseChallengeCode(c1), {
@@ -465,6 +596,30 @@ test('Challenge codes round-trip cleanly', () => {
     mode: 'zen',
     size: 18,
     seedCode: 'A3R8K',
+  });
+
+  const c6 = makeChallengeCode('solitaire', 'winnable', 1, 'S4K9P');
+  assert.deepEqual(parseChallengeCode(c6), {
+    gameId: 'solitaire',
+    mode: 'winnable',
+    size: 1,
+    seedCode: 'S4K9P',
+  });
+
+  const c7 = makeChallengeCode('ballsort', 'tight', 7, 'B2T7M');
+  assert.deepEqual(parseChallengeCode(c7), {
+    gameId: 'ballsort',
+    mode: 'tight',
+    size: 7,
+    seedCode: 'B2T7M',
+  });
+
+  const c8 = makeChallengeCode('tetris', 'sprint', 40, 'T9Q3X');
+  assert.deepEqual(parseChallengeCode(c8), {
+    gameId: 'tetris',
+    mode: 'sprint',
+    size: 40,
+    seedCode: 'T9Q3X',
   });
 });
 

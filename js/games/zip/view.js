@@ -373,22 +373,33 @@ export function mountZipView(container, options = {}, appActions) {
 
   function handleHint() {
     if (solved || blitzEnded) return;
-    hintsUsed++;
-    hintState = getZipHint(puzzle, path);
-    playHint();
-
-    // If the user's path diverged, trim back if they tap Hint a second time, or highlight immediately
-    if (hintState.type === 'step' && hintState.cells.length > 0) {
-      // Gently advance 1 step if the first cell is directly next
-      const nextStep = hintState.cells[0];
-      if (canZipStep(puzzle, path, nextStep)) {
-        pushHistory();
-        path.push(nextStep);
-        persistProgress();
-      }
+    // Two-stage non-spoiling hint (never auto-draws your path!)
+    if (hintState && hintState.stage === 1 && hintState.type === 'step') {
+      hintState = {
+        ...hintState,
+        stage: 2,
+        activeCells: hintState.cells,
+        message: hintState.revealMessage || hintState.message,
+      };
+      playHint();
+      renderBoardState();
+      return;
     }
+
+    const hint = getZipHint(puzzle, path);
+    if (!hint) return;
+    hintsUsed++;
+    hintState = {
+      ...hint,
+      stage: hint.type === 'wrong' ? 2 : 1,
+      activeCells: hint.type === 'step' ? hint.nudgeCells || [] : [],
+      message:
+        hint.type === 'wrong'
+          ? hint.message
+          : `${hint.nudgeMessage} (Tap Hint again for next 2 steps)`,
+    };
+    playHint();
     renderBoardState();
-    checkVictory();
   }
 
   function checkVictory() {
@@ -613,7 +624,11 @@ export function mountZipView(container, options = {}, appActions) {
       el.classList.toggle('visited', visitedSet.has(i));
       el.classList.toggle(
         'hint-cell',
-        Boolean(hintState?.type === 'step' && hintState.cells.includes(i))
+        Boolean(
+          hintState?.type === 'step' &&
+            hintState.stage === 2 &&
+            (hintState.activeCells || hintState.cells).includes(i)
+        )
       );
       el.classList.toggle('wrong-cell', Boolean(hintState?.type === 'wrong' && hintState.wrongCell === i));
     }

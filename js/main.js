@@ -6,6 +6,9 @@ import './games/queens/index.js';
 import './games/tango/index.js';
 import './games/bridges/index.js';
 import './games/arrows/index.js';
+import './games/solitaire/index.js';
+import './games/ballsort/index.js';
+import './games/tetris/index.js';
 
 import { getGame } from './games/registry.js';
 import { getSettings } from './core/storage.js';
@@ -198,6 +201,7 @@ function handleDeepLinkHash() {
 async function registerOfflineWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
+    const hadController = Boolean(navigator.serviceWorker.controller);
     const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
     swRegistration = reg;
     if (reg.active) swCachedReady = true;
@@ -208,6 +212,9 @@ async function registerOfflineWorker() {
       worker.addEventListener('statechange', () => {
         if (worker.state === 'activated') {
           swCachedReady = true;
+          if (hadController) {
+            showToast('✨ Bento updated! Refresh to load latest.', 'achievement', 4000);
+          }
         }
       });
     });
