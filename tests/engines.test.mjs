@@ -1,0 +1,320 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+import {
+  generateZipPuzzle,
+  solveZip,
+  isZipSolved,
+  canZipStep,
+  getZipHint,
+  edgeKey,
+} from '../js/games/zip/engine.js';
+import {
+  generateQueensPuzzle,
+  solveQueens,
+  evaluateQueensBoard,
+  computeAutoXSet,
+  getQueensHint,
+} from '../js/games/queens/engine.js';
+import { makeChallengeCode, parseChallengeCode } from '../js/core/prng.js';
+
+function assertRegionContiguous(size, regions, regId, blockedSet) {
+  const N = size * size;
+  const cells = [];
+  for (let i = 0; i < N; i++) {
+    if (regions[i] === regId && !blockedSet.has(i)) cells.push(i);
+  }
+  assert.ok(cells.length >= 1, `Region ${regId} must have at least 1 playable cell`);
+  const visited = new Set([cells[0]]);
+  const stack = [cells[0]];
+  while (stack.length > 0) {
+    const u = stack.pop();
+    const r = (u / size) | 0;
+    const c = u % size;
+    const nbs = [];
+    if (r > 0) nbs.push(u - size);
+    if (r < size - 1) nbs.push(u + size);
+    if (c > 0) nbs.push(u - 1);
+    if (c < size - 1) nbs.push(u + 1);
+    for (const v of nbs) {
+      if (!visited.has(v) && regions[v] === regId && !blockedSet.has(v)) {
+        visited.add(v);
+        stack.push(v);
+      }
+    }
+  }
+  assert.equal(visited.size, cells.length, `Region ${regId} must be 4-connected`);
+}
+
+test('Zip: daily determinism across dates', () => {
+  const a1 = generateZipPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const a2 = generateZipPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const b = generateZipPuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.deepEqual(a1.solution, a2.solution);
+  assert.deepEqual(a1.checkpoints, a2.checkpoints);
+  assert.deepEqual(Array.from(a1.wallSet), Array.from(a2.wallSet));
+  assert.notDeepEqual(a1.solution, b.solution);
+});
+
+test('Zip: generates valid uniquely solvable puzzles across sizes and modes', () => {
+  const cases = [
+    { mode: 'classic', size: 5, seedCode: 'TEST1' },
+    { mode: 'classic', size: 6, seedCode: 'TEST2' },
+    { mode: 'classic', size: 7, seedCode: 'TEST3' },
+    { mode: 'classic', size: 8, seedCode: 'TEST4' },
+    { mode: 'fortress', size: 6, seedCode: 'FORT1' },
+    { mode: 'fortress', size: 7, seedCode: 'FORT2' },
+    { mode: 'veiled', size: 6, seedCode: 'VEIL1' },
+    { mode: 'blitz', size: 5, seedCode: 'BLTZ1' },
+    { mode: 'daily', dateKey: '2026-12-28' }, // Mon 6x6
+    { mode: 'daily', dateKey: '2026-12-30' }, // Wed 7x7
+    { mode: 'daily', dateKey: '2027-01-01' }, // Fri 7x7 Fortress
+    { mode: 'daily', dateKey: '2027-01-03' }, // Sun 8x8 Grand
+  ];
+
+  for (const cfg of cases) {
+    const t0 = performance.now();
+    const p = generateZipPuzzle(cfg);
+    const dt = performance.now() - t0;
+
+    assert.ok(isZipSolved(p, p.solution), `Zip solution invalid for ${JSON.stringify(cfg)}`);
+    assert.ok(p.uniqueVerified, `Zip puzzle should verify unique for ${JSON.stringify(cfg)}`);
+    assert.ok(dt < 1500, `Zip generation too slow (${dt.toFixed(1)}ms) for ${JSON.stringify(cfg)}`);
+
+    // Verify step-by-step walk via canZipStep
+    const walk = [p.solution[0]];
+    for (let i = 1; i < p.solution.length; i++) {
+      assert.equal(canZipStep(p, walk, p.solution[i]), true);
+      walk.push(p.solution[i]);
+    }
+    assert.equal(isZipSolved(p, walk), true);
+
+    // Verify no wall crosses any solution edge
+    for (let i = 0; i < p.solution.length - 1; i++) {
+      assert.equal(p.wallSet.has(edgeKey(p.solution[i], p.solution[i + 1])), false);
+    }
+
+    // Verify solver finds strictly 1 solution
+    const res = solveZip(p.size, p.checkpoints, p.wallSet, 2, 45000);
+    assert.equal(res.count, 1, `Expected unique Zip solution for ${JSON.stringify(cfg)}`);
+  }
+});
+
+test('Zip: hint engine guides forward and catches divergence', () => {
+  const p = generateZipPuzzle({ mode: 'classic', size: 6, seedCode: 'HINT1' });
+  const h1 = getZipHint(p, [p.solution[0]]);
+  assert.equal(h1.type, 'step');
+  assert.equal(h1.cells[0], p.solution[1]);
+
+  // Force an invalid path prefix
+  const wrongCell = p.solution.find((c) => c !== p.solution[0] && c !== p.solution[1]);
+  const h2 = getZipHint(p, [p.solution[0], wrongCell]);
+  assert.equal(h2.type, 'wrong');
+  assert.equal(h2.wrongCell, wrongCell);
+});
+
+test('Queens: daily determinism across dates', () => {
+  const a1 = generateQueensPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const a2 = generateQueensPuzzle({ mode: 'daily', dateKey: '2026-12-30' });
+  const b = generateQueensPuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+
+  assert.deepEqual(a1.regions, a2.regions);
+  assert.deepEqual(a1.solution, a2.solution);
+  assert.notDeepEqual(a1.regions, b.regions);
+});
+
+test('Queens: generates uniquely solvable contiguous boards across all sizes and modes', () => {
+  const cases = [
+    { mode: 'classic', size: 6, seedCode: 'Q6A' },
+    { mode: 'classic', size: 7, seedCode: 'Q7A' },
+    { mode: 'classic', size: 8, seedCode: 'Q8A' },
+    { mode: 'classic', size: 9, seedCode: 'Q9A' },
+    { mode: 'classic', size: 10, seedCode: 'Q10A' },
+    { mode: 'chess', size: 6, seedCode: 'CH6' },
+    { mode: 'chess', size: 8, seedCode: 'CH8' },
+    { mode: 'chess', size: 9, seedCode: 'CH9' },
+    { mode: 'relic', size: 7, seedCode: 'RL7' },
+    { mode: 'relic', size: 8, seedCode: 'RL8' },
+    { mode: 'daily', dateKey: '2026-12-28' }, // Mon 7x7
+    { mode: 'daily', dateKey: '2027-01-01' }, // Fri 8x8 Relic
+    { mode: 'daily', dateKey: '2027-01-02' }, // Sat 8x8 Chess
+    { mode: 'daily', dateKey: '2027-01-03' }, // Sun 9x9 Grand
+  ];
+
+  for (const cfg of cases) {
+    const t0 = performance.now();
+    const p = generateQueensPuzzle(cfg);
+    const dt = performance.now() - t0;
+
+    assert.ok(dt < 1200, `Queens generation too slow (${dt.toFixed(1)}ms) for ${JSON.stringify(cfg)}`);
+
+    // Contiguity of every region
+    for (let reg = 0; reg < p.size; reg++) {
+      assertRegionContiguous(p.size, p.regions, reg, p.blockedSet);
+    }
+
+    // Strict uniqueness
+    const sols = solveQueens(p.size, p.regions, {
+      fullDiagonal: p.fullDiagonal,
+      blockedSet: p.blockedSet,
+      maxSolutions: 2,
+    });
+    assert.equal(sols.length, 1, `Expected unique Queens solution for ${JSON.stringify(cfg)}`);
+
+    // Solution evaluation passes with 0 conflicts
+    const board = new Array(p.totalCells).fill(0);
+    for (let r = 0; r < p.size; r++) {
+      const idx = r * p.size + p.solution[r];
+      assert.equal(p.blockedSet.has(idx), false);
+      board[idx] = 2;
+    }
+    const ev = evaluateQueensBoard(p, board);
+    assert.equal(ev.isSolved, true);
+    assert.equal(ev.conflictCells.size, 0);
+  }
+});
+
+test('Queens: auto-X, conflicts, and deductive hint engine work properly', () => {
+  const p = generateQueensPuzzle({ mode: 'classic', size: 7, seedCode: 'QHINT' });
+  const board = new Array(p.totalCells).fill(0);
+
+  // Place 1 true queen and verify Auto-X covers its row, col, region, and neighbors
+  const q0 = 0 * p.size + p.solution[0];
+  board[q0] = 2;
+  const autoX = computeAutoXSet(p, board);
+  assert.ok(autoX.size >= p.size * 2 - 2);
+  assert.equal(autoX.has(q0), false);
+
+  // Place a wrong queen touching q0 -> must trigger conflict AND error hint
+  const wrongCol = p.solution[0] > 0 ? p.solution[0] - 1 : p.solution[0] + 1;
+  const wrongIdx = 1 * p.size + wrongCol;
+  board[wrongIdx] = 2;
+  const ev = evaluateQueensBoard(p, board);
+  assert.ok(ev.conflictCells.has(wrongIdx));
+
+  const errHint = getQueensHint(p, board);
+  assert.equal(errHint.type, 'error');
+  assert.equal(errHint.cell, wrongIdx);
+
+  // Remove wrong queen and ask for positive hint
+  board[wrongIdx] = 0;
+  const nextHint = getQueensHint(p, board);
+  assert.ok(nextHint && (nextHint.type === 'place' || nextHint.type === 'eliminate'));
+});
+
+test('Challenge codes round-trip cleanly', () => {
+  const c1 = makeChallengeCode('zip', 'fortress', 7, 'K8M2Q');
+  assert.deepEqual(parseChallengeCode(c1), {
+    gameId: 'zip',
+    mode: 'fortress',
+    size: 7,
+    seedCode: 'K8M2Q',
+  });
+
+  const c2 = makeChallengeCode('queens', 'chess', 8, 'P4V9X');
+  assert.deepEqual(parseChallengeCode(c2), {
+    gameId: 'queens',
+    mode: 'chess',
+    size: 8,
+    seedCode: 'P4V9X',
+  });
+});
+
+test('Offline PWA Service Worker precaches EVERY runtime file without missing or broken entries', () => {
+  const root = path.resolve('.');
+  const swText = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const match = swText.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/);
+  assert.ok(match, 'PRECACHE_URLS array must exist in sw.js');
+
+  const listed = Array.from(match[1].matchAll(/'([^']+)'/g)).map((m) => m[1]);
+  const listedSet = new Set(listed);
+
+  // Verify every listed asset exists on disk
+  for (const rel of listed) {
+    if (rel === './') continue;
+    const abs = path.join(root, rel.slice(2));
+    assert.ok(fs.existsSync(abs), `sw.js lists non-existent file: ${rel}`);
+  }
+
+  // Walk runtime folders and ensure EVERY file is listed in sw.js
+  const requiredFiles = ['index.html', 'manifest.webmanifest'];
+  const walkDirs = ['styles', 'js', 'icons'];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else requiredFiles.push(rel);
+    }
+  }
+  walkDirs.forEach(walk);
+
+  for (const rel of requiredFiles) {
+    assert.ok(listedSet.has(`./${rel}`), `Missing from sw.js PRECACHE_URLS: ./${rel}`);
+  }
+});
+
+test('Static integrity: every JS module parses cleanly, ES imports resolve, and HTML/manifest assets exist', async () => {
+  const root = path.resolve('.');
+  const jsFiles = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const p = path.join(root, dir, entry.name);
+      if (entry.isDirectory()) walk(path.join(dir, entry.name));
+      else if (entry.name.endsWith('.js') || entry.name.endsWith('.mjs')) jsFiles.push(p);
+    }
+  }
+  walk('js');
+  jsFiles.push(path.join(root, 'sw.js'));
+
+  const exportMap = new Map();
+  for (const file of jsFiles) {
+    execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
+    const src = fs.readFileSync(file, 'utf8');
+    const exports = new Set();
+    for (const m of src.matchAll(/export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)) {
+      exports.add(m[1]);
+    }
+    for (const m of src.matchAll(/export\s*\{([^}]+)\}/g)) {
+      for (const item of m[1].split(',')) {
+        const clean = item.trim().split(/\s+as\s+/).pop().trim();
+        if (clean) exports.add(clean);
+      }
+    }
+    exportMap.set(file, exports);
+  }
+
+  for (const file of jsFiles) {
+    const src = fs.readFileSync(file, 'utf8');
+    for (const m of src.matchAll(/import\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g)) {
+      const target = path.resolve(path.dirname(file), m[2]);
+      assert.ok(fs.existsSync(target), `Broken import in ${file}: ${m[2]}`);
+      const named = m[1].match(/\{([\s\S]*?)\}/);
+      if (named) {
+        const targetExports = exportMap.get(target);
+        for (const spec of named[1].split(',')) {
+          const orig = spec.trim().split(/\s+as\s+/)[0].trim();
+          if (orig) {
+            assert.ok(
+              targetExports && targetExports.has(orig),
+              `Missing export "${orig}" in ${target} (imported by ${file})`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const m of html.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) {
+    assert.ok(fs.existsSync(path.resolve(root, m[1])), `Broken index.html ref: ${m[1]}`);
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  for (const icon of manifest.icons) {
+    assert.ok(fs.existsSync(path.resolve(root, icon.src)), `Broken manifest icon: ${icon.src}`);
+  }
+});

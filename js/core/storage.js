@@ -1,0 +1,325 @@
+// Persistent Offline LocalStorage State, Stats, Streaks, Saved Progress & Achievements
+
+import { getTodayKey, prevDateKey } from './prng.js';
+
+const STORAGE_KEY = 'bento_arcade_state_v1';
+
+export const ACHIEVEMENTS = [
+  { id: 'first_zip', emoji: '⚡', name: 'First Spark', desc: 'Complete your first Zip puzzle.' },
+  { id: 'first_queens', emoji: '👑', name: 'Royal Debut', desc: 'Complete your first Queens puzzle.' },
+  { id: 'daily_double', emoji: '🌟', name: 'Daily Double', desc: 'Finish both Daily Zip & Daily Queens on the same day.' },
+  { id: 'streak_3', emoji: '🔥', name: 'Warming Up', desc: 'Reach a 3-day Daily puzzle streak.' },
+  { id: 'streak_7', emoji: '💎', name: 'Weekly Ritual', desc: 'Reach a 7-day Daily puzzle streak.' },
+  { id: 'flawless_5', emoji: '✨', name: 'Flawless Mind', desc: 'Solve 5 puzzles with zero hints.' },
+  { id: 'speed_zip', emoji: '🚀', name: 'Lightning Path', desc: 'Solve a 6×6+ Zip puzzle under 30 seconds.' },
+  { id: 'speed_queens', emoji: '⏱️', name: 'Speed Crown', desc: 'Solve a 7×7+ Queens puzzle under 40 seconds.' },
+  { id: 'fortress_clear', emoji: '🏰', name: 'Wall Runner', desc: 'Conquer a Fortress Zip puzzle.' },
+  { id: 'veiled_clear', emoji: '🔮', name: 'Sixth Sense', desc: 'Solve a Veiled Mystery Zip puzzle.' },
+  { id: 'chess_queen', emoji: '♟️', name: 'Grandmaster', desc: 'Win a Chess Queens full-diagonal puzzle.' },
+  { id: 'relic_queen', emoji: '🪨', name: 'Stone Carver', desc: 'Win a Relic blocked-tile Queens puzzle.' },
+  { id: 'blitz_pro', emoji: '🏆', name: 'Blitz Legend', desc: 'Score 500+ points in any Blitz Rush run.' },
+  { id: 'solver_25', emoji: '🧠', name: 'Logic Artisan', desc: 'Solve 25 total puzzles across Bento.' },
+];
+
+const DEFAULT_SETTINGS = {
+  theme: 'nordic',
+  appearance: 'system', // 'light' | 'dark' | 'system'
+  density: 'soft', // 'soft' | 'crisp'
+  sound: true,
+  haptics: true,
+  showTimer: true,
+  autoX: true,
+  queensTapMode: 'x-first', // 'x-first' | 'queen-first'
+  colorblindPatterns: false,
+};
+
+function createEmptyGameStats() {
+  return {
+    solved: 0,
+    flawless: 0,
+    totalTimeMs: 0,
+    bestBySize: {},
+    blitzBestScore: 0,
+    blitzBestSolved: 0,
+    modesSolved: {},
+  };
+}
+
+function createDefaultState() {
+  return {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS },
+    daily: {}, // { 'YYYY-MM-DD': { zip?: {...}, queens?: {...} } }
+    stats: {
+      zip: createEmptyGameStats(),
+      queens: createEmptyGameStats(),
+    },
+    achievements: {},
+    inProgress: {}, // { zip?: {...}, queens?: {...} }
+    lastActive: null,
+  };
+}
+
+let memoryState = null;
+
+function hasLocalStorage() {
+  try {
+    return typeof window !== 'undefined' && !!window.localStorage;
+  } catch {
+    return false;
+  }
+}
+
+export function loadState() {
+  if (memoryState) return memoryState;
+  const fallback = createDefaultState();
+  if (!hasLocalStorage()) {
+    memoryState = fallback;
+    return memoryState;
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      memoryState = fallback;
+      return memoryState;
+    }
+    const parsed = JSON.parse(raw);
+    memoryState = {
+      ...fallback,
+      ...parsed,
+      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+      stats: {
+        zip: { ...createEmptyGameStats(), ...(parsed.stats?.zip || {}) },
+        queens: { ...createEmptyGameStats(), ...(parsed.stats?.queens || {}) },
+      },
+      daily: parsed.daily || {},
+      achievements: parsed.achievements || {},
+      inProgress: parsed.inProgress || {},
+      lastActive: parsed.lastActive || null,
+    };
+  } catch {
+    memoryState = fallback;
+  }
+  return memoryState;
+}
+
+export function saveState() {
+  const st = loadState();
+  if (!hasLocalStorage()) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function getSettings() {
+  return loadState().settings;
+}
+
+export function updateSettings(patch) {
+  const st = loadState();
+  st.settings = { ...st.settings, ...patch };
+  saveState();
+  return st.settings;
+}
+
+export function getDailyRecord(dateKey, gameId) {
+  const st = loadState();
+  return st.daily[dateKey]?.[gameId] || null;
+}
+
+export function getDaySummary(dateKey) {
+  const st = loadState();
+  const entry = st.daily[dateKey] || {};
+  return {
+    zip: entry.zip || null,
+    queens: entry.queens || null,
+    bothDone: Boolean(entry.zip && entry.queens),
+    anyDone: Boolean(entry.zip || entry.queens),
+  };
+}
+
+export function getDailyStreak() {
+  const st = loadState();
+  const today = getTodayKey();
+  const yesterday = prevDateKey(today);
+
+  const hasAny = (dk) => Boolean(st.daily[dk]?.zip || st.daily[dk]?.queens);
+
+  let current = 0;
+  let cursor = hasAny(today) ? today : hasAny(yesterday) ? yesterday : null;
+  while (cursor && hasAny(cursor)) {
+    current++;
+    cursor = prevDateKey(cursor);
+  }
+
+  // Compute longest streak across all recorded dates
+  const keys = Object.keys(st.daily).filter(hasAny).sort();
+  let best = current;
+  let run = 0;
+  let prev = null;
+  for (const k of keys) {
+    if (prev && prevDateKey(k) === prev) {
+      run++;
+    } else {
+      run = 1;
+    }
+    if (run > best) best = run;
+    prev = k;
+  }
+
+  const dailyDoubles = Object.values(st.daily).filter((d) => d.zip && d.queens).length;
+  return { current, best, dailyDoubles };
+}
+
+export function recordSolve({ gameId, mode, size, timeMs, hints = 0, dateKey = null }) {
+  const st = loadState();
+  if (!st.stats[gameId]) st.stats[gameId] = createEmptyGameStats();
+  const gs = st.stats[gameId];
+
+  gs.solved += 1;
+  if (hints === 0) gs.flawless += 1;
+  gs.totalTimeMs += Math.max(0, timeMs);
+  gs.modesSolved[mode] = (gs.modesSolved[mode] || 0) + 1;
+
+  const sizeKey = `${mode === 'chess' ? 'chess_' : mode === 'fortress' ? 'fort_' : ''}${size}`;
+  if (!gs.bestBySize[sizeKey] || timeMs < gs.bestBySize[sizeKey]) {
+    gs.bestBySize[sizeKey] = timeMs;
+  }
+
+  if (mode === 'daily' && dateKey) {
+    if (!st.daily[dateKey]) st.daily[dateKey] = {};
+    const prev = st.daily[dateKey][gameId];
+    if (!prev || timeMs < prev.timeMs) {
+      st.daily[dateKey][gameId] = {
+        timeMs,
+        hints,
+        size,
+        completedAt: Date.now(),
+      };
+    }
+  }
+
+  // Clear saved progress for this game on completion
+  if (st.inProgress[gameId]) {
+    delete st.inProgress[gameId];
+  }
+  if (st.lastActive?.gameId === gameId) {
+    st.lastActive = null;
+  }
+
+  const unlocked = evaluateAchievements(st, { gameId, mode, size, timeMs, hints, dateKey });
+  saveState();
+  return unlocked;
+}
+
+export function recordBlitzRun({ gameId, score, solvedCount }) {
+  const st = loadState();
+  if (!st.stats[gameId]) st.stats[gameId] = createEmptyGameStats();
+  const gs = st.stats[gameId];
+  const isNewBest = score > (gs.blitzBestScore || 0);
+  if (isNewBest) gs.blitzBestScore = score;
+  if (solvedCount > (gs.blitzBestSolved || 0)) gs.blitzBestSolved = solvedCount;
+
+  const unlocked = evaluateAchievements(st, { gameId, mode: 'blitz', blitzScore: score });
+  saveState();
+  return { isNewBest, unlocked };
+}
+
+function evaluateAchievements(st, ctx = {}) {
+  const newlyUnlocked = [];
+  const unlock = (id) => {
+    if (!st.achievements[id]) {
+      st.achievements[id] = Date.now();
+      const meta = ACHIEVEMENTS.find((a) => a.id === id);
+      if (meta) newlyUnlocked.push(meta);
+    }
+  };
+
+  const zipS = st.stats.zip;
+  const queensS = st.stats.queens;
+  const totalSolved = (zipS?.solved || 0) + (queensS?.solved || 0);
+  const totalFlawless = (zipS?.flawless || 0) + (queensS?.flawless || 0);
+  const { current, best, dailyDoubles } = getDailyStreak();
+
+  if (zipS.solved >= 1) unlock('first_zip');
+  if (queensS.solved >= 1) unlock('first_queens');
+  if (dailyDoubles >= 1) unlock('daily_double');
+  if (Math.max(current, best) >= 3) unlock('streak_3');
+  if (Math.max(current, best) >= 7) unlock('streak_7');
+  if (totalFlawless >= 5) unlock('flawless_5');
+  if (totalSolved >= 25) unlock('solver_25');
+
+  if (ctx.gameId === 'zip' && ctx.size >= 6 && ctx.timeMs > 0 && ctx.timeMs <= 30000) unlock('speed_zip');
+  if (ctx.gameId === 'queens' && ctx.size >= 7 && ctx.timeMs > 0 && ctx.timeMs <= 40000) unlock('speed_queens');
+  if (zipS.modesSolved?.fortress >= 1) unlock('fortress_clear');
+  if (zipS.modesSolved?.veiled >= 1) unlock('veiled_clear');
+  if (queensS.modesSolved?.chess >= 1) unlock('chess_queen');
+  if (queensS.modesSolved?.relic >= 1) unlock('relic_queen');
+  if ((ctx.blitzScore || 0) >= 500 || Math.max(zipS.blitzBestScore, queensS.blitzBestScore) >= 500) {
+    unlock('blitz_pro');
+  }
+
+  return newlyUnlocked;
+}
+
+export function saveInProgress(gameId, payload) {
+  const st = loadState();
+  st.inProgress[gameId] = { ...payload, updatedAt: Date.now() };
+  st.lastActive = {
+    gameId,
+    mode: payload.mode,
+    dateKey: payload.dateKey || null,
+    size: payload.size,
+    seedCode: payload.seedCode || null,
+    label: payload.label || '',
+    updatedAt: Date.now(),
+  };
+  saveState();
+}
+
+export function getInProgress(gameId) {
+  return loadState().inProgress[gameId] || null;
+}
+
+export function clearInProgress(gameId) {
+  const st = loadState();
+  delete st.inProgress[gameId];
+  if (st.lastActive?.gameId === gameId) st.lastActive = null;
+  saveState();
+}
+
+export function exportBackupJson() {
+  return JSON.stringify(loadState(), null, 2);
+}
+
+export function importBackupJson(raw) {
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || !parsed.stats) {
+    throw new Error('Invalid Bento backup file.');
+  }
+  const base = createDefaultState();
+  memoryState = {
+    ...base,
+    ...parsed,
+    settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+    stats: {
+      zip: { ...createEmptyGameStats(), ...(parsed.stats?.zip || {}) },
+      queens: { ...createEmptyGameStats(), ...(parsed.stats?.queens || {}) },
+    },
+    daily: parsed.daily || {},
+    achievements: parsed.achievements || {},
+    inProgress: parsed.inProgress || {},
+  };
+  saveState();
+  return memoryState;
+}
+
+export function resetAllProgress() {
+  const currentSettings = { ...getSettings() };
+  memoryState = createDefaultState();
+  memoryState.settings = currentSettings;
+  saveState();
+  return memoryState;
+}
