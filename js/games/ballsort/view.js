@@ -673,7 +673,7 @@ export function mountBallSortView(container, options = {}, appActions) {
             <button class="tool-btn" type="button" id="bs-undo">${ICONS.undo}<span>Undo</span></button>
             <button class="tool-btn" type="button" id="bs-reset">${ICONS.clear}<span>Reset</span></button>
             <button class="tool-btn" type="button" id="bs-hint" ${mode === 'blitz' ? 'disabled' : ''}>${ICONS.hint}<span>Hint</span></button>
-            <button class="tool-btn" type="button" id="bs-plus-tube" ${bonusTubeUsed || mode === 'blitz' ? 'disabled' : ''}><span>🧪</span><span>+Tube</span></button>
+            <button class="tool-btn" type="button" id="bs-plus-tube" ${bonusTubeUsed || mode === 'blitz' ? 'disabled' : ''}><span>▶</span><span>+Tube</span></button>
             <button class="tool-btn" type="button" id="bs-new">${ICONS.shuffle}<span>${mode === 'daily' ? 'Archive' : mode === 'blitz' ? 'Restart' : 'New'}</span></button>
           </div>
         </div>

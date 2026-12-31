@@ -160,14 +160,14 @@ export function renderSettingsView(container, appActions) {
 
       <div class="setting-row">
         <div>
-          <div class="setting-title">Parody Reward Ads (For Fun)</div>
-          <div class="setting-desc">Silly 4s fake ads (skincare, pretzels &amp; mobile game fails) for optional +1 heart or +1 tube</div>
+          <div class="setting-title">Sponsored Reward Ads</div>
+          <div class="setting-desc">Full-screen sponsor spots for optional +1 heart or +1 helper tube</div>
         </div>
         <button type="button" class="switch ${s.parodyAds !== false ? 'on' : ''}" data-toggle="parodyAds" aria-pressed="${s.parodyAds !== false}"></button>
       </div>
 
       <div class="setting-row" style="justify-content:center;">
-        <button class="btn btn-secondary btn-sm btn-full" type="button" id="set-preview-ad">🎬 Watch a Fake Ad Preview (5 Rotations)</button>
+        <button class="btn btn-secondary btn-sm btn-full" type="button" id="set-preview-ad">📺 Preview Sponsor Spot (8 Ads)</button>
       </div>
     </div>
 
@@ -256,7 +256,7 @@ export function renderSettingsView(container, appActions) {
 
   container.querySelector('#set-preview-ad')?.addEventListener('click', () => {
     showParodyRewardAd({
-      rewardLabel: 'Close Preview',
+      rewardLabel: 'Close Ad',
       forcePreview: true,
     });
   });

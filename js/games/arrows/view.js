@@ -702,7 +702,7 @@ export function mountArrowsView(container, options = {}, appActions) {
             </div>
           </div>
           <div class="victory-actions">
-            <button class="btn btn-primary btn-full" type="button" id="a-ooh-cont">${parodyOn ? '🎬 Watch 4s Fake Ad (+1 ❤)' : 'Continue (+1 ❤)'}</button>
+            <button class="btn btn-primary btn-full" type="button" id="a-ooh-cont">${parodyOn ? '▶ Watch Ad (+1 ❤)' : 'Continue (+1 ❤)'}</button>
             <button class="btn btn-secondary btn-full" type="button" id="a-ooh-retry">Restart Board</button>
           </div>
         </div>

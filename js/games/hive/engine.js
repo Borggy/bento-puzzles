@@ -1,7 +1,13 @@
 // Letter Hive (Spelling Bee Style) Engine — Pangram-Guaranteed Offline Generator, Rank Scoring & Two-Stage Hints
 
 import { createRng, makeChallengeCode } from '../../core/prng.js';
-import { getWordList } from '../../core/words.js';
+import {
+  getWordList,
+  getCoreWordSet,
+  getWordMasks,
+  getCuratedHiveBoards,
+  isValidWord,
+} from '../../core/words.js';
 
 export const HIVE_RANKS = [
   { name: 'Beginner', pct: 0 },
@@ -44,57 +50,44 @@ function maskToLetters(mask) {
 }
 
 /**
- * Indexes all rich 7-letter pangram sets from our offline dictionary so every generated
- * Hive has >= 1 guaranteed Pangram and a rich set of discoverable everyday words!
+ * Returns the 4,144 pre-verified NYT-style 7-letter Hive boards (every board has
+ * >= 1 familiar Core Pangram and 22–68 everyday Core words, with no 'S' spam).
  */
 export function getHivePool() {
   if (cachedHivePool) return cachedHivePool;
+  cachedHivePool = getCuratedHiveBoards();
+  return cachedHivePool;
+}
 
+function collectWordsForBoard(mask, center) {
   const words = getWordList();
-  const masked = words.map((w) => ({ w, m: letterMask(w) }));
-  const pangramMasks = new Map(); // mask -> array of pangram words
+  const masks = getWordMasks();
+  const coreSet = getCoreWordSet();
+  const centerBit = 1 << (center.charCodeAt(0) - 97);
 
-  for (const item of masked) {
-    if (popcount(item.m) === 7) {
-      let arr = pangramMasks.get(item.m);
-      if (!arr) {
-        arr = [];
-        pangramMasks.set(item.m, arr);
-      }
-      arr.push(item.w);
+  const coreWords = [];
+  const allAccepted = [];
+  const corePangrams = [];
+  const allPangrams = [];
+
+  for (let i = 0; i < words.length; i++) {
+    const m = masks[i];
+    if ((m & ~mask) !== 0 || (m & centerBit) === 0) continue;
+    const w = words[i];
+    allAccepted.push(w);
+    const isPan = m === mask;
+    if (isPan) allPangrams.push(w);
+    if (coreSet.has(w)) {
+      coreWords.push(w);
+      if (isPan) corePangrams.push(w);
     }
   }
 
-  const pool = [];
-  for (const [mask, pangrams] of pangramMasks.entries()) {
-    const letters = maskToLetters(mask);
-    // Find all words formed exclusively from these 7 letters
-    const subsetWords = [];
-    for (let i = 0; i < masked.length; i++) {
-      if ((masked[i].m & ~mask) === 0) subsetWords.push(masked[i].w);
-    }
-    if (subsetWords.length < 18) continue;
-
-    // Pick center letters that yield >= 14 valid words
-    for (const center of letters) {
-      const valid = subsetWords.filter((w) => w.includes(center));
-      if (valid.length >= 14 && valid.length <= 85) {
-        pool.push({
-          mask,
-          letters,
-          center,
-          outer: letters.filter((l) => l !== center),
-          validWords: valid,
-          pangrams,
-        });
-      }
-    }
-  }
-
-  // Deterministic order across devices regardless of Map iteration quirks
-  pool.sort((a, b) => a.mask - b.mask || a.center.localeCompare(b.center));
-  cachedHivePool = pool;
-  return pool;
+  return {
+    coreWords,
+    allAccepted,
+    pangrams: corePangrams.length > 0 ? corePangrams : allPangrams,
+  };
 }
 
 export function scoreHiveWord(word, hiveMask) {
@@ -148,14 +141,13 @@ export function generateHivePuzzle({
 
   const rng = createRng(fullSeed);
 
-  // Prefer higher-word-count hives for Daily & Blitz
-  const richPool = pool.filter((h) => h.validWords.length >= 20);
-  const source = richPool.length > 0 ? richPool : pool;
-  const picked = source[rng.int(0, source.length - 1)];
+  const picked = pool[rng.int(0, pool.length - 1)];
+  const { coreWords, allAccepted, pangrams } = collectWordsForBoard(picked.mask, picked.center);
 
   const outer = rng.shuffle(picked.outer);
-  const validSet = new Set(picked.validWords);
-  const maxScore = picked.validWords.reduce((sum, w) => sum + scoreHiveWord(w, picked.mask), 0);
+  const validSet = new Set(coreWords);
+  const allAcceptedSet = new Set(allAccepted);
+  const maxScore = coreWords.reduce((sum, w) => sum + scoreHiveWord(w, picked.mask), 0);
 
   return {
     gameId: 'hive',
@@ -168,9 +160,10 @@ export function generateHivePuzzle({
     outer,
     letters: [picked.center, ...outer],
     mask: picked.mask,
-    validWords: picked.validWords.slice().sort(),
+    validWords: coreWords.slice().sort(),
     validSet,
-    pangrams: picked.pangrams.slice().sort(),
+    allAcceptedSet,
+    pangrams: pangrams.slice().sort(),
     maxScore,
     // Daily / Goal completion threshold: Nice rank (35%) or 10 words (or 1 pangram in Pangram Hunt!)
     dailyGoalScore: Math.max(12, Math.round(maxScore * 0.35)),
@@ -187,11 +180,14 @@ export function validateHiveGuess(puzzle, foundSet, rawGuess) {
     return { ok: false, reason: 'Uses letters outside the hive' };
   }
   if (foundSet.has(word)) return { ok: false, reason: 'Already found!' };
-  if (!puzzle.validSet.has(word)) return { ok: false, reason: 'Not in word list' };
+
+  const inCore = puzzle.validSet.has(word);
+  const inExtended = !inCore && (puzzle.allAcceptedSet ? puzzle.allAcceptedSet.has(word) : isValidWord(word));
+  if (!inCore && !inExtended) return { ok: false, reason: 'Not in word list' };
 
   const points = scoreHiveWord(word, puzzle.mask);
   const pangram = isPangramWord(word, puzzle.mask);
-  return { ok: true, word, points, pangram };
+  return { ok: true, word, points, pangram, bonus: inExtended };
 }
 
 /**

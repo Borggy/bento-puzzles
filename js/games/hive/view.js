@@ -234,6 +234,10 @@ export function mountHiveView(container, options = {}, appActions) {
       launchConfetti(60);
       showToast(`✨ PANGRAM! ${res.word.toUpperCase()} (+${res.points} pts)`, 'achievement', 2800);
       if (mode === 'blitz') blitzRemainingMs = Math.min(180000, blitzRemainingMs + 10000);
+    } else if (res.bonus) {
+      playPlaceQueen();
+      showToast(`★ +${res.points} ${res.word.toUpperCase()} (Bonus Word!)`, 'default', 1500);
+      if (mode === 'blitz') blitzRemainingMs = Math.min(180000, blitzRemainingMs + 2000);
     } else {
       playPlaceQueen();
       showToast(`+${res.points} ${res.word.toUpperCase()}`, 'default', 1200);
@@ -250,7 +254,8 @@ export function mountHiveView(container, options = {}, appActions) {
   function checkGoalReached(justFoundPangram) {
     if (mode === 'blitz') return;
 
-    const hitQueenBee = foundWords.length === puzzle.validWords.length;
+    const coreFoundCount = foundWords.filter((w) => puzzle.validSet.has(w)).length;
+    const hitQueenBee = coreFoundCount >= puzzle.validWords.length;
     const hitDailyGoal =
       mode === 'daily' && !completedGoal && (score >= puzzle.dailyGoalScore || foundWords.length >= 10);
     const hitPangramGoal = mode === 'pangram' && !completedGoal && justFoundPangram;
@@ -422,8 +427,10 @@ export function mountHiveView(container, options = {}, appActions) {
 
   function openFoundWordsModal() {
     const pansFound = foundWords.filter((w) => isPangramWord(w, puzzle.mask)).length;
+    const coreFound = foundWords.filter((w) => puzzle.validSet.has(w)).length;
+    const bonusFound = foundWords.length - coreFound;
     openModal({
-      title: `Found Words (${foundWords.length} / ${puzzle.validWords.length})`,
+      title: `Found Words (${coreFound} / ${puzzle.validWords.length}${bonusFound ? ` + ${bonusFound} Bonus` : ''})`,
       bodyHtml: `
         <div style="display:flex; gap:8px; margin-bottom:12px;">
           <span class="pill-badge accent">Score: ${score} / ${puzzle.maxScore}</span>
@@ -517,10 +524,12 @@ export function mountHiveView(container, options = {}, appActions) {
     }
     if (hudScoreEl) hudScoreEl.textContent = `★ ${score} pts`;
     if (hudWordsEl) {
+      const coreFound = foundWords.filter((w) => puzzle.validSet.has(w)).length;
+      const bonusFound = foundWords.length - coreFound;
       hudWordsEl.textContent =
         mode === 'target12'
           ? `${foundWords.length} / 12 words`
-          : `${foundWords.length} / ${puzzle.validWords.length} words`;
+          : `${coreFound} / ${puzzle.validWords.length}${bonusFound ? ` (+${bonusFound})` : ''} words`;
     }
     if (hudTimerEl) {
       if (mode === 'blitz') {
