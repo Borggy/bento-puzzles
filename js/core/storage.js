@@ -52,6 +52,7 @@ const DEFAULT_SETTINGS = {
   colorblindPatterns: false,
   solitaireDraw: 1, // 1 | 3
   solitaireLayout: 'left', // 'left' (4 aces top-left) | 'right' (4 aces top-right)
+  parodyAds: true, // Opt-in silly fake rewarded ads for fun
 };
 
 function createEmptyGameStats() {

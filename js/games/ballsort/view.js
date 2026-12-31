@@ -41,6 +41,7 @@ import {
   showAchievementToasts,
   escapeHtml,
 } from '../../core/ui.js';
+import { showParodyRewardAd } from '../../core/parodyAds.js';
 
 export const BALLSORT_MODES = [
   { id: 'daily', label: 'Daily', desc: 'Date-seeded test-tube rack synced for all friends.' },
@@ -76,6 +77,7 @@ export function mountBallSortView(container, options = {}, appActions) {
   let lastTick = 0;
   let timerHandle = null;
   let solved = false;
+  let bonusTubeUsed = false;
 
   // Blitz state
   let blitzRemainingMs = 120000;
@@ -90,6 +92,7 @@ export function mountBallSortView(container, options = {}, appActions) {
   let hudTimerEl = null;
   let hintBannerEl = null;
   let undoBtn = null;
+  let bonusTubeBtn = null;
 
   function modeMeta(id) {
     return BALLSORT_MODES.find((m) => m.id === id) || BALLSORT_MODES[0];
@@ -132,6 +135,7 @@ export function mountBallSortView(container, options = {}, appActions) {
       seedCode: puzzle.seedCode,
       tubes: cloneTubes(tubes),
       hiddenBelow: hiddenBelow.slice(),
+      bonusTubeUsed,
       moves,
       elapsedMs,
       hintsUsed,
@@ -174,12 +178,14 @@ export function mountBallSortView(container, options = {}, appActions) {
       hiddenBelow = Array.isArray(resumeData.hiddenBelow)
         ? resumeData.hiddenBelow.slice()
         : puzzle.initialRevealedFrom.slice();
+      bonusTubeUsed = Boolean(resumeData.bonusTubeUsed);
       moves = resumeData.moves || 0;
       elapsedMs = resumeData.elapsedMs || 0;
       hintsUsed = resumeData.hintsUsed || 0;
     } else {
       tubes = cloneTubes(puzzle.initialTubes);
       hiddenBelow = puzzle.initialRevealedFrom.slice();
+      bonusTubeUsed = false;
       moves = 0;
       elapsedMs = 0;
       hintsUsed = 0;
@@ -265,16 +271,35 @@ export function mountBallSortView(container, options = {}, appActions) {
   }
 
   function handleReset() {
-    if (solved || blitzEnded || moves === 0) return;
+    if (solved || blitzEnded || (moves === 0 && !bonusTubeUsed)) return;
     history.push({ tubes: cloneTubes(tubes), hiddenBelow: hiddenBelow.slice(), moves });
     tubes = cloneTubes(puzzle.initialTubes);
     hiddenBelow = puzzle.initialRevealedFrom.slice();
+    bonusTubeUsed = false;
     moves = 0;
     selectedTube = -1;
     hintState = null;
     playErase();
     renderRack();
     clearInProgress('ballsort');
+  }
+
+  function handleBonusTube() {
+    if (solved || blitzEnded || bonusTubeUsed || mode === 'blitz') return;
+    showParodyRewardAd({
+      rewardLabel: 'Add +1 Helper Tube 🧪',
+      onReward: () => {
+        if (solved || bonusTubeUsed) return;
+        bonusTubeUsed = true;
+        tubes.push([]);
+        hiddenBelow.push(0);
+        selectedTube = -1;
+        hintState = null;
+        renderRack();
+        persistProgress();
+        showToast('🧪 Extra helper tube added!');
+      },
+    });
   }
 
   function handleHint() {
@@ -501,6 +526,7 @@ export function mountBallSortView(container, options = {}, appActions) {
       }
     }
     if (undoBtn) undoBtn.disabled = history.length === 0;
+    if (bonusTubeBtn) bonusTubeBtn.disabled = bonusTubeUsed || mode === 'blitz' || solved;
   }
 
   function renderRack() {
@@ -643,10 +669,11 @@ export function mountBallSortView(container, options = {}, appActions) {
         </div>
 
         <div class="game-controls">
-          <div class="action-row">
+          <div class="action-row" style="grid-template-columns: repeat(5, 1fr);">
             <button class="tool-btn" type="button" id="bs-undo">${ICONS.undo}<span>Undo</span></button>
             <button class="tool-btn" type="button" id="bs-reset">${ICONS.clear}<span>Reset</span></button>
             <button class="tool-btn" type="button" id="bs-hint" ${mode === 'blitz' ? 'disabled' : ''}>${ICONS.hint}<span>Hint</span></button>
+            <button class="tool-btn" type="button" id="bs-plus-tube" ${bonusTubeUsed || mode === 'blitz' ? 'disabled' : ''}><span>🧪</span><span>+Tube</span></button>
             <button class="tool-btn" type="button" id="bs-new">${ICONS.shuffle}<span>${mode === 'daily' ? 'Archive' : mode === 'blitz' ? 'Restart' : 'New'}</span></button>
           </div>
         </div>
@@ -691,6 +718,8 @@ export function mountBallSortView(container, options = {}, appActions) {
     undoBtn.addEventListener('click', handleUndo);
     container.querySelector('#bs-reset').addEventListener('click', handleReset);
     container.querySelector('#bs-hint').addEventListener('click', handleHint);
+    bonusTubeBtn = container.querySelector('#bs-plus-tube');
+    bonusTubeBtn.addEventListener('click', handleBonusTube);
     container.querySelector('#bs-new').addEventListener('click', () => {
       if (mode === 'daily') appActions.navigate('daily');
       else if (mode === 'blitz') startNewBlitz();

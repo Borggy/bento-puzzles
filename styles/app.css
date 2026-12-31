@@ -1250,3 +1250,41 @@ button:disabled {
   from { opacity: 0; transform: translateY(-12px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* ─── Parody Rewarded Ads Modal ─── */
+.parody-ad-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.parody-ad-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.parody-canvas-box {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-strong);
+  background: #0f172a;
+  box-shadow: var(--shadow-sm);
+}
+
+.parody-canvas-box canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.parody-tagline {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.45;
+  text-align: center;
+}

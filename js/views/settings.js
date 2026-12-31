@@ -8,6 +8,7 @@ import {
   resetAllProgress,
 } from '../core/storage.js';
 import { openModal, closeModal, showToast, escapeHtml } from '../core/ui.js';
+import { showParodyRewardAd } from '../core/parodyAds.js';
 
 export const THEME_OPTIONS = [
   { id: 'nordic', name: 'Nordic', dots: ['#4F46E5', '#F97316', '#10B981'] },
@@ -156,6 +157,18 @@ export function renderSettingsView(container, appActions) {
         </div>
         <button type="button" class="switch ${s.haptics ? 'on' : ''}" data-toggle="haptics" aria-pressed="${s.haptics}"></button>
       </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Parody Reward Ads (For Fun)</div>
+          <div class="setting-desc">Silly 4s fake ads (skincare, pretzels &amp; mobile game fails) for optional +1 heart or +1 tube</div>
+        </div>
+        <button type="button" class="switch ${s.parodyAds !== false ? 'on' : ''}" data-toggle="parodyAds" aria-pressed="${s.parodyAds !== false}"></button>
+      </div>
+
+      <div class="setting-row" style="justify-content:center;">
+        <button class="btn btn-secondary btn-sm btn-full" type="button" id="set-preview-ad">🎬 Watch a Fake Ad Preview (5 Rotations)</button>
+      </div>
     </div>
 
     <div class="section-label"><span>Offline &amp; iPhone App</span></div>
@@ -238,6 +251,13 @@ export function renderSettingsView(container, appActions) {
       updateSettings({ [key]: next });
       appActions.applyTheme();
       renderSettingsView(container, appActions);
+    });
+  });
+
+  container.querySelector('#set-preview-ad')?.addEventListener('click', () => {
+    showParodyRewardAd({
+      rewardLabel: 'Close Preview',
+      forcePreview: true,
     });
   });
 

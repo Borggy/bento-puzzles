@@ -43,6 +43,7 @@ import {
   showAchievementToasts,
   escapeHtml,
 } from '../../core/ui.js';
+import { showParodyRewardAd } from '../../core/parodyAds.js';
 
 export const ARROWS_MODES = [
   { id: 'daily', label: 'Daily', desc: 'Date-seeded labyrinth synced across friends.' },
@@ -679,6 +680,7 @@ export function mountArrowsView(container, options = {}, appActions) {
 
   function showOutOfHearts() {
     const rem = totalArrows - clearedArrows;
+    const parodyOn = getSettings().parodyAds !== false;
     openModal({
       title: 'Out of Hearts',
       bodyHtml: `
@@ -700,7 +702,7 @@ export function mountArrowsView(container, options = {}, appActions) {
             </div>
           </div>
           <div class="victory-actions">
-            <button class="btn btn-primary btn-full" type="button" id="a-ooh-cont">Continue (+1 ❤)</button>
+            <button class="btn btn-primary btn-full" type="button" id="a-ooh-cont">${parodyOn ? '🎬 Watch 4s Fake Ad (+1 ❤)' : 'Continue (+1 ❤)'}</button>
             <button class="btn btn-secondary btn-full" type="button" id="a-ooh-retry">Restart Board</button>
           </div>
         </div>
@@ -708,9 +710,15 @@ export function mountArrowsView(container, options = {}, appActions) {
       onMount: (sheet) => {
         sheet.querySelector('#a-ooh-cont').addEventListener('click', () => {
           closeModal();
-          hearts = 1;
-          isOver = false;
-          updateHud();
+          showParodyRewardAd({
+            rewardLabel: 'Claim +1 Heart ❤',
+            onReward: () => {
+              hearts = 1;
+              isOver = false;
+              updateHud();
+              showToast('❤ +1 Heart restored!');
+            },
+          });
         });
         sheet.querySelector('#a-ooh-retry').addEventListener('click', () => {
           closeModal();
