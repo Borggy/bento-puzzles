@@ -1381,5 +1381,311 @@
   border-color: transparent;
 }
 
+/* ==================== PUZZLE GOLF (PAR LOGIC) ==================== */
+
+.golf-frame {
+  width: min(100%, 400px, calc(100dvh - 355px));
+  padding: 6px;
+  background: #14532D;
+}
+
+.golf-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 2px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.golf-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.12s ease, transform 0.1s ease;
+}
+
+.golf-cell.grass.even { background: #4ADE80; }
+.golf-cell.grass.odd { background: #34D399; }
+.golf-cell.cup { background: #22C55E; }
+.golf-cell.sand { background: #FDE68A; }
+.golf-cell.water {
+  background: linear-gradient(135deg, #38BDF8, #0284C7);
+  color: rgba(255, 255, 255, 0.55);
+}
+.golf-cell.hedge {
+  background: #14532D;
+  color: #22C55E;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.32);
+}
+.golf-cell.slope {
+  background: #86EFAC;
+  color: #065F46;
+}
+.golf-cell.trail {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.golf-cell.aim-target {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 3px #FFFFFF, inset 0 0 0 5px var(--accent);
+  z-index: 3;
+}
+
+.golf-cell.hint-target {
+  box-shadow: inset 0 0 0 3px #FFFFFF, inset 0 0 0 6px var(--warning);
+  animation: hintPulse 0.8s ease infinite alternate;
+  z-index: 4;
+}
+
+.golf-glyph {
+  font-size: clamp(12px, 3.6vw, 18px);
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.golf-flag {
+  font-size: clamp(16px, 4.8vw, 24px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.golf-ball {
+  width: 54%;
+  height: 54%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #FFFFFF, #E2E8F0 68%, #94A3B8);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42);
+  border: 1.5px solid #FFFFFF;
+  z-index: 3;
+  animation: queenPop 0.2s ease;
+}
+
+.golf-aim-dot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(79, 70, 229, 0.28);
+  color: #FFFFFF;
+  font-size: clamp(14px, 4.5vw, 22px);
+  font-weight: 900;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.golf-hand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.golf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 74px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.golf-card.chip {
+  border-color: color-mix(in srgb, #0284C7 55%, var(--border-strong));
+}
+
+.golf-card.combo {
+  border-color: color-mix(in srgb, #8B5CF6 55%, var(--border-strong));
+}
+
+.golf-card.selected {
+  transform: translateY(-5px) scale(1.04);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+
+.golf-card.hint-card {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+}
+
+.golf-card-type {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  opacity: 0.72;
+}
+
+.golf-card-name {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ==================== LETTER HIVE (HONEYCOMB) ==================== */
+
+.hive-rank-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.hive-rank-text {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+  text-align: center;
+}
+
+.hive-prog-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.hive-prog-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B, #EA580C);
+  transition: width 0.25s ease;
+}
+
+.hive-found-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  width: 100%;
+  min-height: 36px;
+  flex-shrink: 0;
+}
+
+.hive-words-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.hive-word-chip {
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.hive-word-chip.sm {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.hive-word-chip.pangram {
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  color: #FFFFFF;
+}
+
+.hive-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hive-typed {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.hive-typed.shake {
+  animation: shakeCell 0.3s ease;
+}
+
+.hive-placeholder {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-faint);
+  letter-spacing: 0;
+}
+
+.hive-typed-ch.center {
+  color: #F59E0B;
+}
+
+.hive-honeycomb {
+  position: relative;
+  width: 248px;
+  height: 248px;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
+.hive-hex {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 78px;
+  height: 78px;
+  transform: translate(-50%, -50%);
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 900;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.hive-hex.outer {
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+.hive-hex.center {
+  background: linear-gradient(135deg, #FBBF24, #F59E0B);
+  color: #1C1917;
+  z-index: 2;
+}
+
+.hive-hex:active {
+  filter: brightness(0.9);
+}
+
+.hive-submit-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 8px;
+}
+
+
 
 

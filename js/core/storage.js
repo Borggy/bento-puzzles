@@ -13,8 +13,12 @@ export const ACHIEVEMENTS = [
   { id: 'first_solitaire', emoji: '🃏', name: 'Card Shark', desc: 'Win your first Klondike Solitaire deal.' },
   { id: 'first_ballsort', emoji: '🧪', name: 'Tube Alchemist', desc: 'Sort your first Ball Sort test-tube rack.' },
   { id: 'first_tetris', emoji: '🧱', name: 'Block Stacker', desc: 'Complete a Tetris Sprint, Cheese, or Daily run.' },
-  { id: 'daily_double', emoji: '🌟', name: 'Daily Double', desc: 'Finish 2+ Daily puzzles on the same day.' },
-  { id: 'daily_sweep', emoji: '🍱', name: 'Full Bento', desc: 'Complete all 8 Daily puzzles in a single day.' },
+  { id: 'first_golf', emoji: '⛳', name: 'On The Green', desc: 'Sink your first Puzzle Golf hole.' },
+  { id: 'first_hive', emoji: '🐝', name: 'Honeycomb', desc: 'Complete your first Letter Hive word goal.' },
+  { id: 'hive_pangram', emoji: '🌟', name: 'Pangram Hunter', desc: 'Discover a 7-letter Pangram in Letter Hive.' },
+  { id: 'golf_tour', emoji: '🏌️', name: 'Tour Pro', desc: 'Finish a full 9-Hole Puzzle Golf Tour.' },
+  { id: 'daily_double', emoji: '⭐', name: 'Daily Double', desc: 'Finish 2+ Daily puzzles on the same day.' },
+  { id: 'daily_sweep', emoji: '🍱', name: 'Full Bento', desc: 'Complete all 10 Daily puzzles in a single day.' },
   { id: 'streak_3', emoji: '🔥', name: 'Warming Up', desc: 'Reach a 3-day Daily puzzle streak.' },
   { id: 'streak_7', emoji: '💎', name: 'Weekly Ritual', desc: 'Reach a 7-day Daily puzzle streak.' },
   { id: 'flawless_5', emoji: '✨', name: 'Flawless Mind', desc: 'Solve 5 puzzles with zero hints.' },
@@ -62,7 +66,7 @@ function createEmptyGameStats() {
   };
 }
 
-const ALL_GAME_IDS = ['zip', 'queens', 'tango', 'bridges', 'arrows', 'solitaire', 'ballsort', 'tetris'];
+const ALL_GAME_IDS = ['zip', 'queens', 'tango', 'bridges', 'arrows', 'solitaire', 'ballsort', 'tetris', 'golf', 'hive'];
 
 function createDefaultState() {
   const stats = {};
@@ -162,6 +166,8 @@ export function getDaySummary(dateKey) {
     solitaire: entry.solitaire || null,
     ballsort: entry.ballsort || null,
     tetris: entry.tetris || null,
+    golf: entry.golf || null,
+    hive: entry.hive || null,
     doneCount,
     totalGames: ALL_GAME_IDS.length,
     bothDone: doneCount === ALL_GAME_IDS.length,
@@ -294,6 +300,8 @@ function evaluateAchievements(st, ctx = {}) {
   const solS = gsOf('solitaire');
   const bsS = gsOf('ballsort');
   const tetS = gsOf('tetris');
+  const golfS = gsOf('golf');
+  const hiveS = gsOf('hive');
   const totalSolved = ALL_GAME_IDS.reduce((acc, id) => acc + gsOf(id).solved, 0);
   const totalFlawless = ALL_GAME_IDS.reduce((acc, id) => acc + gsOf(id).flawless, 0);
   const { current, best, dailyDoubles, fullSweeps } = getDailyStreak();
@@ -306,6 +314,10 @@ function evaluateAchievements(st, ctx = {}) {
   if (solS.solved >= 1) unlock('first_solitaire');
   if (bsS.solved >= 1) unlock('first_ballsort');
   if (tetS.solved >= 1) unlock('first_tetris');
+  if (golfS.solved >= 1) unlock('first_golf');
+  if (hiveS.solved >= 1) unlock('first_hive');
+  if (golfS.modesSolved?.tour >= 1) unlock('golf_tour');
+  if (ctx.gameId === 'hive' && ctx.extra?.pangramFound) unlock('hive_pangram');
   if (dailyDoubles >= 1) unlock('daily_double');
   if (fullSweeps >= 1) unlock('daily_sweep');
   if (Math.max(current, best) >= 3) unlock('streak_3');

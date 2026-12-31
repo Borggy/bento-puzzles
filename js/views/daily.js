@@ -10,6 +10,8 @@ import { getDailyArrowsConfig } from '../games/arrows/engine.js';
 import { getDailySolitaireConfig } from '../games/solitaire/engine.js';
 import { getDailyBallSortConfig } from '../games/ballsort/engine.js';
 import { getDailyTetrisConfig } from '../games/tetris/engine.js';
+import { getDailyGolfConfig } from '../games/golf/engine.js';
+import { getDailyHiveConfig } from '../games/hive/engine.js';
 import { formatTime, escapeHtml } from '../core/ui.js';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -39,6 +41,8 @@ export function renderDailyView(container, appActions) {
     const solitaireCfg = getDailySolitaireConfig(selectedDate);
     const ballsortCfg = getDailyBallSortConfig(selectedDate);
     const tetrisCfg = getDailyTetrisConfig(selectedDate);
+    const golfCfg = getDailyGolfConfig(selectedDate);
+    const hiveCfg = getDailyHiveConfig(selectedDate);
     const puzzleNum = getDailyPuzzleNumber(selectedDate);
 
     let dayCellsHtml = '';
@@ -75,6 +79,8 @@ export function renderDailyView(container, appActions) {
             ${summary.solitaire ? '<span class="day-dot solitaire"></span>' : ''}
             ${summary.ballsort ? '<span class="day-dot ballsort"></span>' : ''}
             ${summary.tetris ? '<span class="day-dot tetris"></span>' : ''}
+            ${summary.golf ? '<span class="day-dot golf"></span>' : ''}
+            ${summary.hive ? '<span class="day-dot hive"></span>' : ''}
           </span>
         </button>
       `;
@@ -86,6 +92,8 @@ export function renderDailyView(container, appActions) {
       { id: 'tango', emoji: '☀️', name: 'Daily Tango', sizeText: `${tangoCfg.size}×${tangoCfg.size}`, cfg: tangoCfg, done: selSummary.tango },
       { id: 'bridges', emoji: '🌉', name: 'Daily Bridges', sizeText: `${bridgesCfg.size}×${bridgesCfg.size}`, cfg: bridgesCfg, done: selSummary.bridges },
       { id: 'arrows', emoji: '🏹', name: 'Daily Arrows', sizeText: `${arrowsCfg.W}×${arrowsCfg.H}`, cfg: arrowsCfg, done: selSummary.arrows },
+      { id: 'golf', emoji: '⛳', name: 'Daily Puzzle Golf', sizeText: '3 Holes', cfg: golfCfg, done: selSummary.golf },
+      { id: 'hive', emoji: '🐝', name: 'Daily Letter Hive', sizeText: '7 Letters', cfg: hiveCfg, done: selSummary.hive },
       { id: 'solitaire', emoji: '🃏', name: 'Daily Solitaire', sizeText: 'Klondike', cfg: solitaireCfg, done: selSummary.solitaire },
       { id: 'ballsort', emoji: '🧪', name: 'Daily Ball Sort', sizeText: `${ballsortCfg.colors} Colors`, cfg: ballsortCfg, done: selSummary.ballsort },
       { id: 'tetris', emoji: '🧱', name: 'Daily Tetris', sizeText: 'Seeded Bag', cfg: tetrisCfg, done: selSummary.tetris },

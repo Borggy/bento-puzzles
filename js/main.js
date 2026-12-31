@@ -9,6 +9,8 @@ import './games/arrows/index.js';
 import './games/solitaire/index.js';
 import './games/ballsort/index.js';
 import './games/tetris/index.js';
+import './games/golf/index.js';
+import './games/hive/index.js';
 
 import { getGame } from './games/registry.js';
 import { getSettings } from './core/storage.js';

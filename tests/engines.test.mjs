@@ -59,6 +59,18 @@ import {
   holdCurrentPiece,
   hardDropPiece,
 } from '../js/games/tetris/engine.js';
+import {
+  generateGolfHole,
+  solveGolfHole,
+  simulateShot,
+  getGolfHint,
+} from '../js/games/golf/engine.js';
+import {
+  getHivePool,
+  generateHivePuzzle,
+  validateHiveGuess,
+  getHiveHint,
+} from '../js/games/hive/engine.js';
 import { makeChallengeCode, parseChallengeCode } from '../js/core/prng.js';
 
 function assertRegionContiguous(size, regions, regId, blockedSet) {
@@ -557,6 +569,77 @@ test('Tetris: seeded 7-bag determinism, SRS rotation, hold, hard drop & line cle
   }
 });
 
+test('Puzzle Golf: daily determinism, exact-Par BFS solvability & two-stage hints', () => {
+  const a1 = generateGolfHole({ mode: 'daily', dateKey: '2026-12-31', holeNumber: 1, par: 3, size: 7 });
+  const a2 = generateGolfHole({ mode: 'daily', dateKey: '2026-12-31', holeNumber: 1, par: 3, size: 7 });
+  const b = generateGolfHole({ mode: 'daily', dateKey: '2027-01-01', holeNumber: 1, par: 3, size: 7 });
+
+  assert.deepEqual(a1.grid, a2.grid);
+  assert.deepEqual(a1.cards, a2.cards);
+  assert.notDeepEqual(a1.grid, b.grid);
+
+  const cases = [
+    { mode: 'classic', par: 2, size: 6, seedCode: 'GF2' },
+    { mode: 'classic', par: 3, size: 7, seedCode: 'GF3' },
+    { mode: 'classic', par: 4, size: 7, seedCode: 'GF4' },
+    { mode: 'classic', par: 5, size: 8, seedCode: 'GF5' },
+    { mode: 'water', variant: 'water', par: 3, size: 7, seedCode: 'GFW3' },
+  ];
+
+  for (const cfg of cases) {
+    const h = generateGolfHole(cfg);
+    const sol = solveGolfHole(h.size, h.grid, h.startIdx, h.cards);
+    assert.ok(sol && sol.length === h.par, `Golf hole should solve in exact Par ${h.par}`);
+
+    // Replay optimal solution shots to verify ball sinks cleanly
+    let pos = h.startIdx;
+    let sunk = false;
+    for (const step of sol) {
+      const res = simulateShot(h.size, h.grid, pos, h.cards[step.cardIndex], step.dirId);
+      assert.equal(res.valid, true);
+      pos = res.endIdx;
+      sunk = res.sunk;
+    }
+    assert.equal(sunk, true);
+
+    const hint = getGolfHint(h, h.startIdx, h.cards);
+    assert.equal(hint.type, 'shot');
+    assert.ok(hint.nudgeMessage && hint.revealMessage);
+  }
+});
+
+test('Letter Hive: rich offline pangram pool, daily determinism, guess validation & hints', () => {
+  const pool = getHivePool();
+  assert.ok(pool.length >= 200, `Expected rich Hive pool, got ${pool.length}`);
+
+  const a1 = generateHivePuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+  const a2 = generateHivePuzzle({ mode: 'daily', dateKey: '2026-12-31' });
+  const b = generateHivePuzzle({ mode: 'daily', dateKey: '2027-01-01' });
+
+  assert.equal(a1.center, a2.center);
+  assert.deepEqual(a1.outer, a2.outer);
+  assert.notEqual(`${a1.center}${a1.outer.join('')}`, `${b.center}${b.outer.join('')}`);
+
+  assert.ok(a1.pangrams.length >= 1, 'Every hive must include >= 1 pangram');
+  assert.ok(a1.validWords.length >= 14, 'Every hive must have >= 14 valid words');
+
+  // Pangram validates with bonus points
+  const found = new Set();
+  const panRes = validateHiveGuess(a1, found, a1.pangrams[0]);
+  assert.equal(panRes.ok, true);
+  assert.equal(panRes.pangram, true);
+  assert.equal(panRes.points, a1.pangrams[0].length + 7);
+  found.add(panRes.word);
+
+  // Duplicate guess rejected
+  assert.equal(validateHiveGuess(a1, found, a1.pangrams[0]).ok, false);
+  // Short word rejected
+  assert.equal(validateHiveGuess(a1, found, 'cat').ok, false);
+
+  const hint = getHiveHint(a1, found);
+  assert.ok(hint && hint.nudgeMessage && hint.revealMessage);
+});
+
 test('Challenge codes round-trip cleanly', () => {
   const c1 = makeChallengeCode('zip', 'fortress', 7, 'K8M2Q');
   assert.deepEqual(parseChallengeCode(c1), {
@@ -620,6 +703,22 @@ test('Challenge codes round-trip cleanly', () => {
     mode: 'sprint',
     size: 40,
     seedCode: 'T9Q3X',
+  });
+
+  const c9 = makeChallengeCode('golf', 'water', 3, 'G5P2N');
+  assert.deepEqual(parseChallengeCode(c9), {
+    gameId: 'golf',
+    mode: 'water',
+    size: 3,
+    seedCode: 'G5P2N',
+  });
+
+  const c10 = makeChallengeCode('hive', 'pangram', 7, 'H7W4K');
+  assert.deepEqual(parseChallengeCode(c10), {
+    gameId: 'hive',
+    mode: 'pangram',
+    size: 7,
+    seedCode: 'H7W4K',
   });
 });
 

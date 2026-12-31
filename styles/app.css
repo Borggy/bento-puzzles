@@ -600,6 +600,27 @@ button:disabled {
   background: linear-gradient(135deg, #06B6D4, #4F46E5);
 }
 
+.game-hub-art.golf-art {
+  background: linear-gradient(135deg, #16A34A, #15803D);
+}
+
+.game-hub-art.hive-art {
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+}
+
+.hub-cat-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 12px;
+  padding: 2px 0;
+}
+
+.hub-cat-bar::-webkit-scrollbar {
+  display: none;
+}
+
 .game-hub-info {
   flex: 1;
   min-width: 0;
@@ -835,6 +856,14 @@ button:disabled {
 
 .day-dot.tetris {
   background: #06B6D4;
+}
+
+.day-dot.golf {
+  background: #16A34A;
+}
+
+.day-dot.hive {
+  background: #F59E0B;
 }
 
 .calendar-day.selected .day-dot {

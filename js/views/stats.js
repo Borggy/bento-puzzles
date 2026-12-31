@@ -31,6 +31,8 @@ export function renderStatsView(container) {
     { id: 'solitaire', label: '🃏 Solitaire Records', stats: st.stats.solitaire },
     { id: 'ballsort', label: '🧪 Ball Sort Records', stats: st.stats.ballsort },
     { id: 'tetris', label: '🧱 Tetris Records', stats: st.stats.tetris },
+    { id: 'golf', label: '⛳ Puzzle Golf Records', stats: st.stats.golf },
+    { id: 'hive', label: '🐝 Letter Hive Records', stats: st.stats.hive },
   ];
   const totalSolved = gameList.reduce((acc, g) => acc + (g.stats?.solved || 0), 0);
   const totalFlawless = gameList.reduce((acc, g) => acc + (g.stats?.flawless || 0), 0);

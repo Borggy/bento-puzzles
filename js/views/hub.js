@@ -17,20 +17,44 @@ import { getDailyArrowsConfig } from '../games/arrows/engine.js';
 import { getDailySolitaireConfig } from '../games/solitaire/engine.js';
 import { getDailyBallSortConfig } from '../games/ballsort/engine.js';
 import { getDailyTetrisConfig } from '../games/tetris/engine.js';
+import { getDailyGolfConfig } from '../games/golf/engine.js';
+import { getDailyHiveConfig } from '../games/hive/engine.js';
 import { ICONS, formatTime, showToast, escapeHtml } from '../core/ui.js';
+
+const GAME_CATEGORIES = {
+  zip: 'logic',
+  queens: 'logic',
+  tango: 'logic',
+  bridges: 'logic',
+  arrows: 'logic',
+  golf: 'logic',
+  hive: 'word',
+  solitaire: 'arcade',
+  ballsort: 'arcade',
+  tetris: 'arcade',
+};
+
+let activeHubCategory = 'all';
 
 export function renderHubView(container, appActions) {
   const today = getTodayKey();
   const daySummary = getDaySummary(today);
   const streak = getDailyStreak();
   const state = loadState();
-  const games = getAllGames();
+  const allGames = getAllGames();
+  const games =
+    activeHubCategory === 'all'
+      ? allGames
+      : allGames.filter((g) => (g.category || GAME_CATEGORIES[g.id]) === activeHubCategory);
+
   const dailyItems = [
     { id: 'zip', emoji: '⚡', name: 'Zip', meta: `${getDailyZipConfig(today).size}×${getDailyZipConfig(today).size}`, done: daySummary.zip },
     { id: 'queens', emoji: '👑', name: 'Queens', meta: `${getDailyQueensConfig(today).size}×${getDailyQueensConfig(today).size}`, done: daySummary.queens },
     { id: 'tango', emoji: '☀️', name: 'Tango', meta: `${getDailyTangoConfig(today).size}×${getDailyTangoConfig(today).size}`, done: daySummary.tango },
     { id: 'bridges', emoji: '🌉', name: 'Bridges', meta: `${getDailyBridgesConfig(today).size}×${getDailyBridgesConfig(today).size}`, done: daySummary.bridges },
     { id: 'arrows', emoji: '🏹', name: 'Arrows', meta: `${getDailyArrowsConfig(today).W}×${getDailyArrowsConfig(today).H}`, done: daySummary.arrows },
+    { id: 'golf', emoji: '⛳', name: 'Golf', meta: getDailyGolfConfig(today).label, done: daySummary.golf },
+    { id: 'hive', emoji: '🐝', name: 'Hive', meta: getDailyHiveConfig(today).label, done: daySummary.hive },
     { id: 'solitaire', emoji: '🃏', name: 'Solitaire', meta: getDailySolitaireConfig(today).label, done: daySummary.solitaire },
     { id: 'ballsort', emoji: '🧪', name: 'Ball Sort', meta: `${getDailyBallSortConfig(today).colors} colors`, done: daySummary.ballsort },
     { id: 'tetris', emoji: '🧱', name: 'Tetris', meta: getDailyTetrisConfig(today).label, done: daySummary.tetris },
@@ -110,7 +134,23 @@ export function renderHubView(container, appActions) {
 
     <div class="section-label">
       <span>Games &amp; Modes</span>
-      <span>${games.length} Ready</span>
+      <span>${allGames.length} Ready</span>
+    </div>
+
+    <div class="hub-cat-bar" role="tablist" aria-label="Filter Games">
+      ${[
+        { id: 'all', label: `All (${allGames.length})` },
+        { id: 'logic', label: 'Logic (6)' },
+        { id: 'word', label: 'Word (1)' },
+        { id: 'arcade', label: 'Arcade & Cards (3)' },
+      ]
+        .map(
+          (cat) => `
+            <button class="chip-tab ${activeHubCategory === cat.id ? 'active' : ''}" type="button" data-hub-cat="${cat.id}">
+              ${cat.label}
+            </button>`
+        )
+        .join('')}
     </div>
 
     <div class="games-stack">
@@ -200,6 +240,13 @@ export function renderHubView(container, appActions) {
       size: resume.size,
       seedCode: resume.seedCode,
       resume: true,
+    });
+  });
+
+  container.querySelectorAll('[data-hub-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeHubCategory = btn.dataset.hubCat;
+      renderHubView(container, appActions);
     });
   });
 

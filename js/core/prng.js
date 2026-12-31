@@ -116,6 +116,8 @@ export function makeChallengeCode(gameId, mode, size, seedCode) {
     solitaire: 'SOL',
     ballsort: 'BSR',
     tetris: 'TET',
+    golf: 'GLF',
+    hive: 'HVE',
   };
   const prefix = prefixMap[gameId] || gameId.slice(0, 3).toUpperCase();
   const modeShort = (mode || 'classic').slice(0, 3).toUpperCase();
@@ -136,6 +138,8 @@ export function parseChallengeCode(raw) {
     SOL: 'solitaire',
     BSR: 'ballsort',
     TET: 'tetris',
+    GLF: 'golf',
+    HVE: 'hive',
   };
   const gameId = prefixToGame[prefix] || null;
   if (!gameId) return null;
@@ -152,6 +156,8 @@ export function parseChallengeCode(raw) {
     solitaire: { WIN: 'winnable', CLA: 'classic', VEG: 'vegas' },
     ballsort: { CLA: 'classic', MYS: 'mystery', TIG: 'tight' },
     tetris: { MAR: 'marathon', SPR: 'sprint', ULT: 'ultra', CHE: 'cheese' },
+    golf: { CLA: 'classic', TOU: 'tour', WAT: 'water' },
+    hive: { CLA: 'classic', PAN: 'pangram', TAR: 'target12' },
   };
   const mode = modeMap[gameId]?.[modeShort] || 'classic';
   return { gameId, mode, size, seedCode };
